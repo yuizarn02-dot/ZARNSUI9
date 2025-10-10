@@ -1,284 +1,248 @@
-"<!doctype html>
-<html lang=""en"">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset=""utf-8"" />
-<meta name=""viewport"" content=""width=device-width,initial-scale=1"" />
-<title>ZARNSUI Arena — Play-to-Earn Prototype</title>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI Arena — AI vs AI Auto Battle</title>
 <style>
   :root{--bg:#071021;--card:#0f1724;--accent:#06b6d4;--muted:#94a3b8;}
   body{margin:0;background:linear-gradient(180deg,#071021,#021024);color:#e6eef6;font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
-  .wrap{max-width:980px;margin:28px auto;padding:20px;}
+  .wrap{max-width:980px;margin:18px auto;padding:16px;}
   header{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  header h1{font-size:20px;margin:0}
+  header h1{font-size:18px;margin:0}
   .btn{background:var(--accent);color:#021029;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:700;border:none;cursor:pointer}
-  .card{background:rgba(255,255,255,0.03);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,.6);margin-top:16px}
-  .layout{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .card{background:rgba(255,255,255,0.03);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,.6);margin-top:14px}
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:14px}
   .arena{min-height:360px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:flex-start}
   .units{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-  .unit{width:180px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));border-radius:10px;padding:10px;text-align:center}
+  .unit{width:170px;background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));border-radius:10px;padding:10px;text-align:center}
   .unit img{width:100%;border-radius:8px}
-  .log{max-height:160px;overflow:auto;background:rgba(0,0,0,.2);padding:8px;border-radius:8px;font-size:13px;color:var(--muted)}
+  .log{max-height:220px;overflow:auto;background:rgba(0,0,0,.25);padding:8px;border-radius:8px;font-size:13px;color:var(--muted)}
   .scoreboard{display:flex;justify-content:space-between;gap:8px}
   .small{font-size:13px;color:var(--muted)}
   footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
   .outline{border:1px dashed rgba(255,255,255,0.03);padding:10px;border-radius:10px}
-  /* responsive */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   @media (max-width:900px){.layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-  <div class=""wrap"">
+  <div class="wrap">
     <header>
-      <h1>🪙 ZARNSUI Arena — Prototype</h1>
+      <h1>🪙 ZARNSUI Arena — AI Auto Battle</h1>
       <div>
-        <span id=""walletAddr"" class=""small"">Not connected</span>
-        <button id=""connect"" class=""btn"" style=""margin-left:10px"">Connect Wallet</button>
+        <span id="walletAddr" class="small">Wallet: Not connected (demo)</span>
       </div>
     </header>
 
-    <div class=""layout"">
+    <div class="layout">
       <main>
-        <div class=""card arena"">
-          <div class=""scoreboard"">
-            <div><strong>Player</strong> <span id=""playerHP"" class=""small""></span></div>
+        <div class="card arena">
+          <div class="scoreboard">
+            <div><strong>Player AI</strong> <span id="playerHP" class="small"></span></div>
             <div><strong>VS</strong></div>
-            <div><strong>AI</strong> <span id=""aiHP"" class=""small""></span></div>
+            <div><strong>Enemy AI</strong> <span id="aiHP" class="small"></span></div>
           </div>
 
-          <div style=""width:100%;display:flex;justify-content:center;gap:12px;margin-top:8px"">
-            <button id=""startBtn"" class=""btn"">Start Match</button>
-            <button id=""autoBtn"" class=""btn"">Auto Play (AI vs AI)</button>
-            <button id=""resetBtn"" class=""btn"" style=""background:#f97316"">Reset</button>
+          <div style="width:100%;display:flex;justify-content:center;gap:8px;margin-top:8px">
+            <div class="controls">
+              <button id="startBtn" class="btn">▶ Start Auto Match</button>
+              <button id="pauseBtn" class="btn" style="background:#f59e0b">⏸ Pause</button>
+              <button id="fastBtn" class="btn" style="background:#10b981">⚡ Fast</button>
+              <button id="resetBtn" class="btn" style="background:#ef4444">⟲ Reset</button>
+            </div>
           </div>
 
-          <div style=""width:100%;margin-top:12px"">
-            <div style=""display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"">
-              <div style=""flex:1"">
-                <h3 style=""margin:6px 0"">Your Squad</h3>
-                <div id=""playerUnits"" class=""units""></div>
+          <div style="width:100%;margin-top:12px">
+            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div style="flex:1">
+                <h3 style="margin:6px 0">AI Team A</h3>
+                <div id="playerUnits" class="units"></div>
               </div>
-              <div style=""flex:1"">
-                <h3 style=""margin:6px 0"">Enemy Squad</h3>
-                <div id=""aiUnits"" class=""units""></div>
+              <div style="flex:1">
+                <h3 style="margin:6px 0">AI Team B</h3>
+                <div id="aiUnits" class="units"></div>
               </div>
             </div>
           </div>
 
-          <div class=""card"" style=""width:100%;margin-top:12px"">
-            <div class=""log"" id=""log"">Game log will appear here...</div>
+          <div class="card" style="width:100%;margin-top:12px">
+            <div class="log" id="log">Match log will appear here...</div>
           </div>
         </div>
       </main>
 
       <aside>
-        <div class=""card outline"">
-          <h3>Match Result</h3>
-          <div id=""result"" style=""font-weight:700;margin-top:8px"">—</div>
-          <div class=""small"" style=""margin-top:8px"">After a match you can request on-chain settlement (example)</div>
-          <div style=""margin-top:8px"">
-            <button id=""claimBtn"" class=""btn"" disabled>Claim Reward (demo)</button>
-          </div>
+        <div class="card outline">
+          <h3>Match Summary</h3>
+          <div id="result" style="font-weight:700;margin-top:8px">—</div>
+          <div class="small" style="margin-top:8px">This mode runs two AIs vs each other. Use Reset to restore squads.</div>
         </div>
 
-        <div class=""card outline"" style=""margin-top:12px"">
+        <div class="card outline" style="margin-top:12px">
           <h4>Prototype Notes</h4>
-          <ul class=""small"">
-            <li>Units are simple objects (HP, ATK, SPD). Later: map to NFT metadata from Sui.</li>
-            <li>AI chooses actions using heuristics; deterministic seed available.</li>
-            <li>To finalize result on-chain: backend should verify & submit signed result.</li>
+          <ul class="small">
+            <li>Units have HP / ATK / SPD. Later: map to NFT metadata from Sui chain.</li>
+            <li>AI decisions are heuristic-based plus randomness. Deterministic seed available.</li>
+            <li>To persist results on-chain: implement backend verification & relayer signing.</li>
           </ul>
         </div>
 
       </aside>
     </div>
 
-    <footer>© ZARNSUI Prototype — Sui integration later • AI-run matches</footer>
+    <footer>© ZARNSUI Prototype — AI Auto Battle mode (Sui integration later)</footer>
   </div>
 
 <script>
-// ---------------------------
-// ZARNSUI Arena - JS Prototype
-// ---------------------------
+/* -------------------------
+   ZARNSUI: AI Auto Battle
+   ------------------------- */
+const logEl = document.getElementById('log');
+const randSeed = Math.floor(Date.now() % 1000000);
+let rng = RNG(randSeed);
 
-// Utility
-const logEl = id('log');
-function id(s){ return document.getElementById(s); }
-function now(){ return (new Date()).toLocaleTimeString(); }
-function appendLog(t){ logEl.innerHTML = `${now()} — ${t}<br>` + logEl.innerHTML; }
+function appendLog(t){
+  const now = new Date().toLocaleTimeString();
+  logEl.innerHTML = `<div>${now} — ${escapeHtml(t)}</div>` + logEl.innerHTML;
+}
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-// Simple RNG with seed (for determinism later)
 function RNG(seed=12345){
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 0xFFFFFFFF; };
 }
 
-// Unit constructor
+/* Unit factory */
 function makeUnit(name, hp, atk, spd, img){
-  return { id: cryptoRandomId(), name, hpMax:hp, hp:hp, atk, spd, img, alive: true };
+  return { id: idRand(), name, hpMax:hp, hp:hp, atk, spd, img, alive:true };
 }
-function cryptoRandomId(){ return 'u'+Math.floor(Math.random()*1e9).toString(16); }
+function idRand(){ return 'u'+Math.floor(Math.random()*1e9).toString(16); }
 
-// Default squads (you can replace with NFT metadata later)
-let defaultPlayer = [
-  makeUnit('ZARN Guard', 120, 26, 20, 'https://i.imgur.com/0XjK7Wv.png'),
-  makeUnit('Pulse Rider', 90, 34, 30, 'https://i.imgur.com/DqS04B7.png'),
+/* default squads */
+const defaultA = [
+  makeUnit('Alpha Guard', 120, 26, 22, 'https://i.imgur.com/0XjK7Wv.png'),
+  makeUnit('Pulse Rider', 92, 34, 30, 'https://i.imgur.com/DqS04B7.png'),
   makeUnit('Synth Mage', 70, 44, 40, 'https://i.imgur.com/XQdKk6m.png')
 ];
-let defaultAI = [
+const defaultB = [
   makeUnit('Corruptor', 130, 22, 18, 'https://i.imgur.com/4M7IWwP.png'),
   makeUnit('Drone', 80, 36, 28, 'https://i.imgur.com/8QpQ8qE.png'),
   makeUnit('Hivemind', 60, 48, 35, 'https://i.imgur.com/lkq6J3K.png')
 ];
 
-let playerSquad = [];
-let aiSquad = [];
-let matchRunning=false;
-let rng = RNG(Date.now()%1000000);
+let teamA = [];
+let teamB = [];
+let running=false;
+let paused=false;
+let stepMs=650;
+let autoLoop=null;
 
-// UI helpers
+/* UI elements */
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const fastBtn = document.getElementById('fastBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+startBtn.onclick = ()=>{ if(!running){ startAutoMatch(); } };
+pauseBtn.onclick = ()=>{ paused = !paused; pauseBtn.innerText = paused ? '▶ Resume' : '⏸ Pause'; appendLog(paused ? 'Auto-play paused' : 'Auto-play resumed'); };
+fastBtn.onclick = ()=>{ stepMs = (stepMs===650?150:650); fastBtn.innerText = stepMs===150 ? '⚡ Fast (ON)' : '⚡ Fast'; appendLog('Speed toggled'); };
+resetBtn.onclick = ()=>{ resetGame(); appendLog('Game reset'); };
+
 function renderUnits(){
-  const pEl = id('playerUnits'); pEl.innerHTML = '';
-  const aEl = id('aiUnits'); aEl.innerHTML = '';
-  playerSquad.forEach(u => pEl.appendChild(unitCard(u)));
-  aiSquad.forEach(u => aEl.appendChild(unitCard(u)));
-  id('playerHP').innerText = `HP: ${squadTotalHP(playerSquad)}`;
-  id('aiHP').innerText = `HP: ${squadTotalHP(aiSquad)}`;
+  const aEl = document.getElementById('playerUnits'); aEl.innerHTML='';
+  const bEl = document.getElementById('aiUnits'); bEl.innerHTML='';
+  teamA.forEach(u=> aEl.appendChild(unitCard(u)));
+  teamB.forEach(u=> bEl.appendChild(unitCard(u)));
+  document.getElementById('playerHP').innerText = `HP: ${squadTotal(teamA)}`;
+  document.getElementById('aiHP').innerText = `HP: ${squadTotal(teamB)}`;
 }
 function unitCard(u){
-  const div = document.createElement('div'); div.className='unit';
-  div.innerHTML = `<img src=""${u.img}"" alt=""${u.name}""><div style=""font-weight:700;margin-top:8px"">${u.name}</div><div class=""small"">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>`;
-  return div;
+  const d = document.createElement('div'); d.className='unit';
+  d.innerHTML = `<img src="${u.img}" alt="${u.name}"><div style="font-weight:700;margin-top:8px">${u.name}</div><div class="small">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>`;
+  return d;
 }
-function squadTotalHP(s){ return s.reduce((sum,x)=>sum+(x.alive?x.hp:0),0); }
-function aliveUnits(s){ return s.filter(u=>u.alive); }
+function squadTotal(s){ return s.reduce((sum,x)=>sum+(x.alive?x.hp:0),0); }
+function alive(s){ return s.filter(u=>u.alive); }
 
-// Match engine (turn-based by speed)
-async function runMatch({auto=false, speedMs=700} = {}){
-  if(matchRunning) return;
-  matchRunning = true;
-  id('result').innerText = 'Running...'; appendLog('Match started');
-
-  // deep copy squads (so UI resets later)
-  playerSquad = playerSquad.map(u => ({...u}));
-  aiSquad = aiSquad.map(u => ({...u}));
-  renderUnits();
-
-  // Merge units into turn order by SPD each round
-  while(aliveUnits(playerSquad).length && aliveUnits(aiSquad).length){
-    // build turn list sorted by spd desc
-    const turnList = [...aliveUnits(playerSquad), ...aliveUnits(aiSquad)].sort((a,b)=>b.spd-a.spd);
-    for(const actor of turnList){
-      if(!matchRunning) break;
-      // check alive
-      if(!actor.alive) continue;
-      // decide target
-      const isPlayer = playerSquad.some(u=>u.id===actor.id);
-      const enemies = isPlayer ? aliveUnits(aiSquad) : aliveUnits(playerSquad);
-      if(enemies.length===0) break;
-      const target = chooseTarget(actor, enemies);
-      // perform attack
-      const damage = Math.max(1, actor.atk + Math.floor((rng()-0.5)*6));
-      target.hp -= damage;
-      if(target.hp<=0){ target.hp=0; target.alive=false; appendLog(`${actor.name} dealt ${damage} to ${target.name} — ${target.name} eliminated`); }
-      else appendLog(`${actor.name} dealt ${damage} to ${target.name} — HP left ${target.hp}`);
-      renderUnits();
-      // slight delay to visualize
-      await sleep(speedMs);
-    }
-    // check winners
-    if(aliveUnits(playerSquad).length===0 || aliveUnits(aiSquad).length===0) break;
+/* Core match loop */
+async function runRound(speedMs=650){
+  // build turn order
+  const turn = [...alive(teamA), ...alive(teamB)].sort((x,y)=>y.spd - x.spd);
+  for(const actor of turn){
+    if(paused) { await sleep(100); continue; }
+    if(!running) return;
+    if(!actor.alive) continue;
+    const isA = teamA.some(u=>u.id===actor.id);
+    const enemies = isA ? alive(teamB) : alive(teamA);
+    if(enemies.length===0) break;
+    const target = chooseTarget(actor, enemies);
+    const variance = Math.floor((rng()-0.5)*6);
+    const damage = Math.max(1, actor.atk + variance);
+    target.hp -= damage;
+    if(target.hp <= 0){ target.hp = 0; target.alive=false; appendLog(`${actor.name} hits ${target.name} for ${damage} → ${target.name} eliminated`); }
+    else appendLog(`${actor.name} hits ${target.name} for ${damage} → HP left ${target.hp}`);
+    renderUnits();
+    await sleep(speedMs);
   }
-
-  matchRunning=false;
-  const playerAlive = aliveUnits(playerSquad).length;
-  const aiAlive = aliveUnits(aiSquad).length;
-  const winner = playerAlive>0 && aiAlive===0 ? 'player' : (aiAlive>0 && playerAlive===0 ? 'ai' : (playerAlive>aiAlive ? 'player' : 'ai'));
-  appendLog('Match ended — winner: '+winner.toUpperCase());
-  id('result').innerText = winner==='player' ? 'You Win! 🎉' : 'AI Wins';
-  // enable claim demo button if player wins
-  id('claimBtn').disabled = (winner!=='player');
-  // optionally send result to server for settlement
-  // sendMatchResult({winner, playerSquad, aiSquad});
 }
 
-// Target selection AI (simple heuristics)
 function chooseTarget(actor, enemies){
-  // if actor.spd high -> hit lowest HP to finish
+  // heuristic: if high SPD, finish off low hp; if high ATK, hit highest ATK; else random
   if(actor.spd >= 30){
-    let low = enemies.slice().sort((a,b)=>a.hp-a.hp)[0];
-    return low;
+    return enemies.slice().sort((a,b)=>a.hp - b.hp)[0];
   }
-  // if actor.atk high -> hit highest attack enemy
   if(actor.atk >= 40){
-    return enemies.slice().sort((a,b)=>b.atk-a.atk)[0];
+    return enemies.slice().sort((a,b)=>b.atk - a.atk)[0];
   }
-  // else random-ish by rng
   return enemies[Math.floor(rng()*enemies.length)];
 }
 
-function sleep(ms){ return new Promise(res=>setTimeout(res,ms)); }
-
-// Buttons
-id('startBtn').addEventListener('click', ()=>{ if(!matchRunning) runMatch({auto:false, speedMs:700}); });
-id('autoBtn').addEventListener('click', ()=>{ if(!matchRunning) runMatch({auto:true, speedMs:250}); });
-id('resetBtn').addEventListener('click', ()=>{ resetGame(); });
+async function startAutoMatch(){
+  if(running) return;
+  running = true;
+  paused = false;
+  appendLog('Auto-match started (AI vs AI) — seed: '+randSeed);
+  document.getElementById('result').innerText = 'Running...';
+  // copy defaults to fresh objects
+  teamA = defaultA.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
+  teamB = defaultB.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
+  renderUnits();
+  // loop rounds until one side dead
+  while(running && alive(teamA).length && alive(teamB).length){
+    await runRound(stepMs);
+    // small pause to let UI update
+    await sleep(50);
+  }
+  running = false;
+  const aAlive = alive(teamA).length, bAlive = alive(teamB).length;
+  const winner = (aAlive>0 && bAlive===0) ? 'AI Team A' : (bAlive>0 && aAlive===0 ? 'AI Team B' : (aAlive> bAlive ? 'AI Team A' : 'AI Team B'));
+  appendLog('Match ended — Winner: '+winner);
+  document.getElementById('result').innerText = winner + (winner==='AI Team A' ? ' (left)' : ' (right)');
+  return;
+}
 
 function resetGame(){
-  matchRunning=false;
-  playerSquad = defaultPlayer.map(u=>({...u}));
-  aiSquad = defaultAI.map(u=>({...u}));
-  id('result').innerText = '—';
-  id('claimBtn').disabled=true;
+  running=false;
+  paused=false;
+  teamA = defaultA.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
+  teamB = defaultB.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
+  document.getElementById('result').innerText = '—';
   logEl.innerHTML = '';
   renderUnits();
-  appendLog('Game reset');
 }
 
-// Connect wallet (Sui) - best-effort
-async function connectWallet(){
-  try {
-    if(window.sui && window.sui.request){
-      const accounts = await window.sui.request({ method: 'sui_requestAccounts' });
-      const addr = accounts[0];
-      id('walletAddr').innerText = `Connected: ${addr}`;
-      appendLog('Wallet connected: '+addr);
-    } else {
-      // fallback mock
-      const fake = '0x'+Math.random().toString(16).substr(2,8)+'...'+Math.random().toString(16).substr(2,6);
-      id('walletAddr').innerText = `Connected (demo): ${fake}`;
-      appendLog('Wallet connected (demo): '+fake);
-    }
-  } catch(e){
-    console.error(e); appendLog('Wallet connect failed: '+e.toString());
-  }
-}
-id('connect').addEventListener('click', connectWallet);
+/* helpers */
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+function idRand(){ return 'u'+Math.floor(Math.random()*1e9).toString(16); }
 
-// Claim demo (example of sending match result to backend/relayer)
-id('claimBtn').addEventListener('click', async ()=>{
-  if(id('claimBtn').disabled) return;
-  appendLog('Preparing claim (demo)...');
-  // example: POST to backend (must implement)
-  try {
-    // const res = await fetch('/api/relayer/send', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({result:'player_win'})});
-    // const json = await res.json();
-    // appendLog('Relayer response: ' + JSON.stringify(json));
-    appendLog('Claim flow simulated — implement backend relayer + on-chain call to finalize reward.');
-    alert('Claim simulated. Implement relayer & on-chain claim for real rewards.');
-  } catch(err){
-    appendLog('Claim failed: ' + err.toString());
-  }
-});
+/* Wire wallet demo (no real on-chain operations) */
+function mockConnect(){ const fake='0x'+Math.random().toString(16).slice(2,10)+'...'; document.getElementById('walletAddr').innerText = 'Wallet: '+fake; appendLog('Mock wallet connected: '+fake); }
+mockConnect(); // show demo connected
 
-// sendMatchResult demo helper (not implemented server-side)
-async function sendMatchResult(payload){
-  // validate payload -> sign by server AI then submit to chain
-  // fetch('/api/ai/evaluate', {method:'POST', body:JSON.stringify(payload)})
-}
-
-// init
+/* init */
 resetGame();
-appendLog('Prototype ready. Press Start to play.');
+appendLog('AI Auto Battle prototype ready. Press Start to run matches.');
 </script>
 </body>
-</html>"
+</html>
