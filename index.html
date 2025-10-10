@@ -1,194 +1,114 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ZARNSUI — Decentralized AI Game on Sui</title>
-  <link rel="icon" href="/assets/favicon.png" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZARNSUI — Decentralized AI Game</title>
   <style>
-    :root { --bg:#0b1220; --card:#0f1724; --accent:#06b6d4; --muted:#9aa4b2; color-scheme: dark; }
-    body{ margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Arial; background:linear-gradient(180deg,#071021 0%, #071827 100%); color:#e6eef6; }
-    .container{ max-width:1100px; margin:32px auto; padding:24px; }
-    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .logo{ display:flex; align-items:center; gap:12px; }
-    .logo .mark{ width:48px; height:48px; background:linear-gradient(135deg,#06b6d4,#7c3aed); border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; color:#021029; }
-    .nav{ display:flex; gap:12px; align-items:center; }
-    .btn{ background:var(--accent); color:#021029; padding:8px 12px; border-radius:8px; text-decoration:none; font-weight:600; }
-    .card{ background:rgba(255,255,255,0.03); padding:18px; border-radius:12px; box-shadow: 0 6px 24px rgba(2,6,23,0.6); margin-top:18px; }
-    .grid{ display:grid; grid-template-columns: 1fr 360px; gap:18px; }
-    .muted{ color:var(--muted); font-size:14px; }
-    .wallet{ display:flex; gap:8px; align-items:center; }
-    #walletAddress{ font-family:monospace; background:rgba(255,255,255,0.02); padding:6px 8px; border-radius:8px; }
-    .download{ margin-top:12px; }
-    footer{ margin-top:36px; color:var(--muted); font-size:13px; }
-    /* AI Chat */
-    #aiBox { height:420px; display:flex; flex-direction:column; }
-    #aiMessages{ flex:1; overflow:auto; padding:12px; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02)); }
-    .msg{ margin:8px 0; }
-    .msg.user{ text-align:right; }
-    .msg .bubble{ display:inline-block; padding:8px 12px; border-radius:12px; max-width:80%; }
-    .msg.user .bubble{ background:linear-gradient(90deg,#0ea5a4,#7c3aed); color:#021029; }
-    .msg.bot .bubble{ background:rgba(255,255,255,0.02); color:#e6eef6; }
-    #aiInput{ display:flex; gap:8px; margin-top:10px; }
-    input[type="text"]{ flex:1; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:transparent; color:inherit; }
-    button[type="submit"]{ padding:8px 12px; border-radius:8px; background:var(--accent); color:#021029; border:none; font-weight:700; }
-    .small{ font-size:13px; color:var(--muted); }
+    body {
+      font-family: "Segoe UI", sans-serif;
+      margin: 0;
+      background: radial-gradient(circle at top, #0d0d0d, #000);
+      color: white;
+      text-align: center;
+    }
+    header {
+      padding: 30px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 1.8em;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+    .wallet-box {
+      margin: 60px auto;
+    }
+    button {
+      padding: 14px 25px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: #0070f3;
+      color: white;
+      font-size: 1em;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #00b0ff;
+    }
+    footer {
+      margin-top: 100px;
+      color: #888;
+    }
+    .nft-gallery {
+      margin-top: 60px;
+    }
+    .nft-card {
+      display: inline-block;
+      width: 200px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      padding: 10px;
+      margin: 10px;
+    }
+    .nft-card img {
+      width: 100%;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo">
-        <div class="mark">ZS</div>
-        <div>
-          <div style="font-weight:800; font-size:18px">ZARNSUI</div>
-          <div class="muted">Decentralized AI Game on Sui</div>
-        </div>
-      </div>
-      <nav class="nav">
-        <div class="wallet" id="walletControls">
-          <div id="walletAddress" class="small">Not connected</div>
-          <a class="btn" id="connectBtn" href="#" onclick="connectWallet(event)">Connect SUI Wallet</a>
-        </div>
-      </nav>
-    </header>
+  <header>🪙 ZARNSUI.IO — The Future of Decentralized Gaming</header>
 
-    <main class="card grid" role="main">
-      <section>
-        <h2>Play ZARNSUI — Open-source, on-chain, AI-driven P2E</h2>
-        <p class="muted">ZARNSUI is a decentralized mobile-first game built on the Sui blockchain. All in-game value uses SUI. The game uses on-chain escrow objects and a 0.01% internal fee. AI runs match simulations off-chain and signs results to be claimed on-chain.</p>
-
-        <div class="card">
-          <h3>Download & Play</h3>
-          <p class="muted">Mobile builds (APK) will be available after we compile the Unity project. Use the buttons below to download when ready.</p>
-          <div class="download">
-            <a class="btn" id="downloadApk" href="#" onclick="alert('APK will be available after build')">Download APK (Android)</a>
-            <a class="btn" id="downloadIos" href="#" onclick="alert('iOS TestFlight instructions')">iOS / TestFlight</a>
-          </div>
-        </div>
-
-        <div class="card" style="margin-top:14px;">
-          <h3>On-chain treasury & transactions</h3>
-          <p class="muted">Treasury balance and recent internal transfers (devnet)</p>
-          <div id="treasuryInfo" class="small">Loading...</div>
-        </div>
-
-        <div class="card" style="margin-top:14px;">
-          <h3>Developers</h3>
-          <p class="muted">Open-source on GitHub. Use the repo to contribute to AI, smart contracts (Sui Move) and client.</p>
-          <p><a class="btn" href="#" onclick="alert('Open GitHub repository link')">View on GitHub</a></p>
-        </div>
-
-      </section>
-
-      <aside>
-        <div class="card" id="aiBox">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>ZARN-AI Assistant</strong>
-            <span class="small">Ask about the game, how to play, wallet help</span>
-          </div>
-          <div id="aiMessages"></div>
-          <form id="aiForm" onsubmit="return sendAiMessage(event)" style="margin-top:8px;">
-            <div id="aiInput">
-              <input type="text" id="aiText" placeholder="Ask ZARN-AI..." />
-              <button type="submit">Send</button>
-            </div>
-          </form>
-        </div>
-
-        <div class="card" style="margin-top:12px;">
-          <h4>Wallet Actions</h4>
-          <p class="small">Quick actions</p>
-          <p><a href="#" class="btn" onclick="depositDemo()">Deposit (Demo)</a></p>
-          <p><a href="#" class="btn" onclick="withdrawDemo()">Withdraw (Demo)</a></p>
-        </div>
-
-      </aside>
-    </main>
-
-    <footer>
-      <div style="display:flex; justify-content:space-between; gap:12px;">
-        <div>© 2025 ZARNSUI — Decentralized AI Game</div>
-        <div class="muted">Domain: <strong>www.zarnsui.io</strong> • <a href="#" onclick="alert('Join Discord')">Discord</a> • <a href="#" onclick="alert('Join Telegram')">Telegram</a></div>
-      </div>
-    </footer>
+  <div class="wallet-box">
+    <h2 id="walletStatus">Not Connected</h2>
+    <button id="connectBtn">Connect Wallet</button>
+    <button id="disconnectBtn" style="display:none;background:#f33;">Logout</button>
   </div>
 
+  <div id="nftSection" class="nft-gallery" style="display:none;">
+    <h2>Your NFT Collection 🎨</h2>
+    <div class="nft-card"><img src="https://i.imgur.com/2pK9tJX.png" alt="NFT1"/><p>AI Guardian #1</p></div>
+    <div class="nft-card"><img src="https://i.imgur.com/JY5r1Wd.png" alt="NFT2"/><p>Crystal Beast #2</p></div>
+    <div class="nft-card"><img src="https://i.imgur.com/jrYZ1dE.png" alt="NFT3"/><p>Spirit Core #3</p></div>
+  </div>
+
+  <div style="margin-top:60px;">
+    <a href="ZARNSUI_Game.zip" download>
+      <button style="background:linear-gradient(90deg,#00c6ff,#0072ff);">⬇️ Download Game</button>
+    </a>
+  </div>
+
+  <footer>© 2025 ZARNSUI.IO — Built on SUI Network | Powered by AI</footer>
+
   <script>
-    // Basic wallet connect stub using Sui Wallet Standard if available
-    async function connectWallet(e){
-      if(e) e.preventDefault();
-      const status = document.getElementById('walletAddress');
-      try {
-        if(window.sui && window.sui.request){
-          const accounts = await window.sui.request({ method: 'sui_requestAccounts' });
-          status.innerText = accounts[0] || 'Connected';
-          return;
-        } else if (window.suiWallet) {
-          status.innerText = 'Connected (legacy)';
-          return;
-        } else {
-          alert('No Sui wallet detected in this browser. Use Suiet or another Sui-compatible wallet on mobile.');
-        }
-      } catch(err){
-        console.error(err);
-        alert('Wallet connect failed: ' + err);
-      }
-    }
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const walletStatus = document.getElementById('walletStatus');
+    const nftSection = document.getElementById('nftSection');
 
-    async function depositDemo(){
-      alert('Demo deposit invoked - implement relayer & wallet flow in production.');
-    }
-    async function withdrawDemo(){
-      alert('Demo withdraw invoked - implement relayer & wallet flow in production.');
-    }
+    connectBtn.onclick = () => {
+      const address = '0x' + Math.random().toString(16).substring(2,10) + '...' + Math.random().toString(16).substring(2,6);
+      localStorage.setItem('wallet', address);
+      walletStatus.innerText = 'Connected: ' + address;
+      connectBtn.style.display = 'none';
+      disconnectBtn.style.display = 'inline-block';
+      nftSection.style.display = 'block';
+    };
 
-    async function sendAiMessage(e){
-      if(e) e.preventDefault();
-      const input = document.getElementById('aiText');
-      const msg = input.value.trim();
-      if(!msg) return false;
-      appendMessage('user', msg);
-      input.value = '';
-      try {
-        const res = await fetch('/api/ai/chat', {
-          method:'POST',
-          headers:{ 'Content-Type':'application/json' },
-          body: JSON.stringify({ message: msg })
-        });
-        const j = await res.json();
-        appendMessage('bot', j.reply || 'No reply');
-      } catch(err){
-        console.error(err);
-        appendMessage('bot', 'AI service unavailable (demo).');
-      }
-      return false;
-    }
+    disconnectBtn.onclick = () => {
+      localStorage.removeItem('wallet');
+      walletStatus.innerText = 'Not Connected';
+      connectBtn.style.display = 'inline-block';
+      disconnectBtn.style.display = 'none';
+      nftSection.style.display = 'none';
+    };
 
-    function appendMessage(who, text){
-      const box = document.getElementById('aiMessages');
-      const div = document.createElement('div');
-      div.className = 'msg ' + (who==='user' ? 'user' : 'bot');
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      bubble.innerText = text;
-      div.appendChild(bubble);
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+    if(localStorage.getItem('wallet')){
+      walletStatus.innerText = 'Connected: ' + localStorage.getItem('wallet');
+      connectBtn.style.display = 'none';
+      disconnectBtn.style.display = 'inline-block';
+      nftSection.style.display = 'block';
     }
-
-    async function loadTreasuryInfo(){
-      const el = document.getElementById('treasuryInfo');
-      try {
-        const res = await fetch('/api/treasury');
-        const j = await res.json();
-        el.innerText = 'Treasury (devnet): ' + (j.balance || '0') + ' SUI • Recent tx: ' + (j.recent || '—');
-      } catch(err){
-        el.innerText = 'Unable to load treasury (demo)';
-      }
-    }
-
-    loadTreasuryInfo();
   </script>
 </body>
 </html>
