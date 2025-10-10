@@ -3,112 +3,173 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZARNSUI — Decentralized AI Game</title>
+  <title>ZARNSUI.IO — Decentralized AI Game on SUI</title>
+
   <style>
     body {
       font-family: "Segoe UI", sans-serif;
-      margin: 0;
       background: radial-gradient(circle at top, #0d0d0d, #000);
       color: white;
+      margin: 0;
       text-align: center;
     }
+
     header {
-      padding: 30px;
       background: rgba(255, 255, 255, 0.05);
-      font-size: 1.8em;
+      padding: 20px;
+      font-size: 1.6em;
+      letter-spacing: 1px;
       font-weight: bold;
-      letter-spacing: 2px;
     }
-    .wallet-box {
-      margin: 60px auto;
+
+    main {
+      padding: 40px 20px;
     }
+
     button {
-      padding: 14px 25px;
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-      background: #0070f3;
+      background: linear-gradient(90deg, #0070f3, #00c6ff);
       color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 10px;
+      cursor: pointer;
       font-size: 1em;
       transition: 0.2s;
-    }
-    button:hover {
-      background: #00b0ff;
-    }
-    footer {
-      margin-top: 100px;
-      color: #888;
-    }
-    .nft-gallery {
-      margin-top: 60px;
-    }
-    .nft-card {
-      display: inline-block;
-      width: 200px;
-      background: rgba(255,255,255,0.05);
-      border-radius: 15px;
-      padding: 10px;
       margin: 10px;
     }
+
+    button:hover {
+      opacity: 0.85;
+    }
+
+    .wallet-box {
+      margin-top: 50px;
+    }
+
+    .nft-gallery {
+      margin-top: 50px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .nft-card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      width: 180px;
+      padding: 10px;
+      transition: 0.3s;
+    }
+
+    .nft-card:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
     .nft-card img {
       width: 100%;
       border-radius: 10px;
     }
+
+    footer {
+      color: #999;
+      margin-top: 60px;
+      padding: 20px;
+      font-size: 0.9em;
+    }
+
+    .fade-in {
+      animation: fade 1s ease-in;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
+
 <body>
-  <header>🪙 ZARNSUI.IO — The Future of Decentralized Gaming</header>
+  <header>🪙 ZARNSUI.IO — Decentralized AI Game on SUI</header>
 
-  <div class="wallet-box">
-    <h2 id="walletStatus">Not Connected</h2>
-    <button id="connectBtn">Connect Wallet</button>
-    <button id="disconnectBtn" style="display:none;background:#f33;">Logout</button>
-  </div>
+  <main>
+    <h2 class="fade-in">The Future of Gaming is <span style="color:#00c6ff;">On-Chain</span></h2>
 
-  <div id="nftSection" class="nft-gallery" style="display:none;">
-    <h2>Your NFT Collection 🎨</h2>
-    <div class="nft-card"><img src="https://i.imgur.com/2pK9tJX.png" alt="NFT1"/><p>AI Guardian #1</p></div>
-    <div class="nft-card"><img src="https://i.imgur.com/JY5r1Wd.png" alt="NFT2"/><p>Crystal Beast #2</p></div>
-    <div class="nft-card"><img src="https://i.imgur.com/jrYZ1dE.png" alt="NFT3"/><p>Spirit Core #3</p></div>
-  </div>
+    <div class="wallet-box fade-in">
+      <h3 id="walletStatus">Not Connected</h3>
+      <button id="connectBtn">Connect Wallet</button>
+      <button id="disconnectBtn" style="display:none; background:#f33;">Logout</button>
+    </div>
 
-  <div style="margin-top:60px;">
-    <a href="ZARNSUI_Game.zip" download>
-      <button style="background:linear-gradient(90deg,#00c6ff,#0072ff);">⬇️ Download Game</button>
-    </a>
-  </div>
+    <div id="nftSection" class="fade-in" style="display:none;">
+      <h2>Your NFT Collection 🎨</h2>
+      <div class="nft-gallery" id="nftGallery"></div>
+    </div>
 
-  <footer>© 2025 ZARNSUI.IO — Built on SUI Network | Powered by AI</footer>
+    <div class="fade-in" style="margin-top:50px;">
+      <a href="ZARNSUI_Game.zip" download>
+        <button>⬇️ Download Game</button>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 ZARNSUI.IO — Built on SUI Network | Powered by AI
+  </footer>
 
   <script>
     const connectBtn = document.getElementById('connectBtn');
     const disconnectBtn = document.getElementById('disconnectBtn');
     const walletStatus = document.getElementById('walletStatus');
     const nftSection = document.getElementById('nftSection');
+    const nftGallery = document.getElementById('nftGallery');
+
+    // จำลอง NFT (สามารถแทนที่ด้วยข้อมูลจริงจาก SUI ได้ภายหลัง)
+    const sampleNFTs = [
+      { name: "AI Sentinel #01", img: "https://i.imgur.com/0XjK7Wv.png" },
+      { name: "Cyber Beast #02", img: "https://i.imgur.com/DqS04B7.png" },
+      { name: "Quantum Spirit #03", img: "https://i.imgur.com/XQdKk6m.png" },
+    ];
 
     connectBtn.onclick = () => {
-      const address = '0x' + Math.random().toString(16).substring(2,10) + '...' + Math.random().toString(16).substring(2,6);
-      localStorage.setItem('wallet', address);
-      walletStatus.innerText = 'Connected: ' + address;
-      connectBtn.style.display = 'none';
-      disconnectBtn.style.display = 'inline-block';
-      nftSection.style.display = 'block';
+      const address = "0x" + Math.random().toString(16).substring(2, 10) + "..." + Math.random().toString(16).substring(2, 6);
+      localStorage.setItem("wallet", address);
+      walletStatus.innerText = "Connected: " + address;
+      connectBtn.style.display = "none";
+      disconnectBtn.style.display = "inline-block";
+      nftSection.style.display = "block";
+      renderNFTs();
     };
 
     disconnectBtn.onclick = () => {
-      localStorage.removeItem('wallet');
-      walletStatus.innerText = 'Not Connected';
-      connectBtn.style.display = 'inline-block';
-      disconnectBtn.style.display = 'none';
-      nftSection.style.display = 'none';
+      localStorage.removeItem("wallet");
+      walletStatus.innerText = "Not Connected";
+      connectBtn.style.display = "inline-block";
+      disconnectBtn.style.display = "none";
+      nftSection.style.display = "none";
     };
 
-    if(localStorage.getItem('wallet')){
-      walletStatus.innerText = 'Connected: ' + localStorage.getItem('wallet');
-      connectBtn.style.display = 'none';
-      disconnectBtn.style.display = 'inline-block';
-      nftSection.style.display = 'block';
+    function renderNFTs() {
+      nftGallery.innerHTML = "";
+      sampleNFTs.forEach(n => {
+        const card = document.createElement("div");
+        card.className = "nft-card";
+        card.innerHTML = `<img src="${n.img}" alt="${n.name}" /><p>${n.name}</p>`;
+        nftGallery.appendChild(card);
+      });
     }
+
+    // โหลดสถานะตอนเปิดหน้า
+    window.onload = () => {
+      const savedWallet = localStorage.getItem("wallet");
+      if (savedWallet) {
+        walletStatus.innerText = "Connected: " + savedWallet;
+        connectBtn.style.display = "none";
+        disconnectBtn.style.display = "inline-block";
+        nftSection.style.display = "block";
+        renderNFTs();
+      }
+    };
   </script>
 </body>
 </html>
