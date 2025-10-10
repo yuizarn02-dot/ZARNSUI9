@@ -1,8 +1,8 @@
-<!doctype html>
-<html lang="en">
+"<!doctype html>
+<html lang=""en"">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta charset=""utf-8"" />
+<meta name=""viewport"" content=""width=device-width,initial-scale=1"" />
 <title>ZARNSUI Arena — Play-to-Earn Prototype</title>
 <style>
   :root{--bg:#071021;--card:#0f1724;--accent:#06b6d4;--muted:#94a3b8;}
@@ -27,63 +27,62 @@
 </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class=""wrap"">
     <header>
       <h1>🪙 ZARNSUI Arena — Prototype</h1>
       <div>
-        <span id="walletAddr" class="small">Not connected</span>
-        <button id="connect" class="btn" style="margin-left:10px">Connect Wallet</button>
+        <span id=""walletAddr"" class=""small"">Not connected</span>
+        <button id=""connect"" class=""btn"" style=""margin-left:10px"">Connect Wallet</button>
       </div>
     </header>
 
-    <div class="layout">
+    <div class=""layout"">
       <main>
-        <div class="card arena">
-          <div class="scoreboard">
-            <div><strong>Player</strong> <span id="playerHP" class="small"></span></div>
+        <div class=""card arena"">
+          <div class=""scoreboard"">
+            <div><strong>Player</strong> <span id=""playerHP"" class=""small""></span></div>
             <div><strong>VS</strong></div>
-            <div><strong>AI</strong> <span id="aiHP" class="small"></span></div>
+            <div><strong>AI</strong> <span id=""aiHP"" class=""small""></span></div>
           </div>
 
-          <div style="width:100%;display:flex;justify-content:center;gap:12px;margin-top:8px">
-            <button id="startBtn" class="btn">Start Match</button>
-            <button id="autoBtn" class="btn">Auto Play (AI vs AI)</button>
-            <button id="resetBtn" class="btn" style="background:#f97316">Reset</button>
+          <div style=""width:100%;display:flex;justify-content:center;gap:12px;margin-top:8px"">
+            <button id=""startBtn"" class=""btn"">Start Match</button>
+            <button id=""autoBtn"" class=""btn"">Auto Play (AI vs AI)</button>
+            <button id=""resetBtn"" class=""btn"" style=""background:#f97316"">Reset</button>
           </div>
 
-          <div style="width:100%;margin-top:12px">
-            <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-              <div style="flex:1">
-                <h3 style="margin:6px 0">Your Squad</h3>
-                <div id="playerUnits" class="units"></div>
+          <div style=""width:100%;margin-top:12px"">
+            <div style=""display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"">
+              <div style=""flex:1"">
+                <h3 style=""margin:6px 0"">Your Squad</h3>
+                <div id=""playerUnits"" class=""units""></div>
               </div>
-              <div style="flex:1">
-                <h3 style="margin:6px 0">Enemy Squad</h3>
-                <div id="aiUnits" class="units"></div>
+              <div style=""flex:1"">
+                <h3 style=""margin:6px 0"">Enemy Squad</h3>
+                <div id=""aiUnits"" class=""units""></div>
               </div>
             </div>
           </div>
 
-          <div class="card" style="width:100%;margin-top:12px">
-            <div class="log" id="log">Game log will appear here...</div>
+          <div class=""card"" style=""width:100%;margin-top:12px"">
+            <div class=""log"" id=""log"">Game log will appear here...</div>
           </div>
         </div>
       </main>
 
       <aside>
-        <div class="card outline">
+        <div class=""card outline"">
           <h3>Match Result</h3>
-          <div id="result" style="font-weight:700;margin-top:8px">—</div>
-          <div class="small" style="margin-top:8px">After a match you can request on-chain settlement (example)</div>
-          <div style="margin-top:8px">
-            <button id="claimBtn" class="btn" disabled>Claim Reward (demo)</button>
+          <div id=""result"" style=""font-weight:700;margin-top:8px"">—</div>
+          <div class=""small"" style=""margin-top:8px"">After a match you can request on-chain settlement (example)</div>
+          <div style=""margin-top:8px"">
+            <button id=""claimBtn"" class=""btn"" disabled>Claim Reward (demo)</button>
           </div>
         </div>
 
-Favin, [10/10/2025 20:33]
-<div class="card outline" style="margin-top:12px">
+        <div class=""card outline"" style=""margin-top:12px"">
           <h4>Prototype Notes</h4>
-          <ul class="small">
+          <ul class=""small"">
             <li>Units are simple objects (HP, ATK, SPD). Later: map to NFT metadata from Sui.</li>
             <li>AI chooses actions using heuristics; deterministic seed available.</li>
             <li>To finalize result on-chain: backend should verify & submit signed result.</li>
@@ -105,7 +104,7 @@ Favin, [10/10/2025 20:33]
 const logEl = id('log');
 function id(s){ return document.getElementById(s); }
 function now(){ return (new Date()).toLocaleTimeString(); }
-function appendLog(t){ logEl.innerHTML = ${now()} — ${t}<br> + logEl.innerHTML; }
+function appendLog(t){ logEl.innerHTML = `${now()} — ${t}<br>` + logEl.innerHTML; }
 
 // Simple RNG with seed (for determinism later)
 function RNG(seed=12345){
@@ -142,12 +141,12 @@ function renderUnits(){
   const aEl = id('aiUnits'); aEl.innerHTML = '';
   playerSquad.forEach(u => pEl.appendChild(unitCard(u)));
   aiSquad.forEach(u => aEl.appendChild(unitCard(u)));
-  id('playerHP').innerText = HP: ${squadTotalHP(playerSquad)};
-  id('aiHP').innerText = HP: ${squadTotalHP(aiSquad)};
+  id('playerHP').innerText = `HP: ${squadTotalHP(playerSquad)}`;
+  id('aiHP').innerText = `HP: ${squadTotalHP(aiSquad)}`;
 }
 function unitCard(u){
   const div = document.createElement('div'); div.className='unit';
-  div.innerHTML = <img src="${u.img}" alt="${u.name}"><div style="font-weight:700;margin-top:8px">${u.name}</div><div class="small">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>;
+  div.innerHTML = `<img src=""${u.img}"" alt=""${u.name}""><div style=""font-weight:700;margin-top:8px"">${u.name}</div><div class=""small"">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>`;
   return div;
 }
 function squadTotalHP(s){ return s.reduce((sum,x)=>sum+(x.alive?x.hp:0),0); }
@@ -179,11 +178,9 @@ async function runMatch({auto=false, speedMs=700} = {}){
       const target = chooseTarget(actor, enemies);
       // perform attack
       const damage = Math.max(1, actor.atk + Math.floor((rng()-0.5)*6));
-
-Favin, [10/10/2025 20:33]
-target.hp -= damage;
-      if(target.hp<=0){ target.hp=0; target.alive=false; appendLog(${actor.name} dealt ${damage} to ${target.name} — ${target.name} eliminated); }
-      else appendLog(${actor.name} dealt ${damage} to ${target.name} — HP left ${target.hp});
+      target.hp -= damage;
+      if(target.hp<=0){ target.hp=0; target.alive=false; appendLog(`${actor.name} dealt ${damage} to ${target.name} — ${target.name} eliminated`); }
+      else appendLog(`${actor.name} dealt ${damage} to ${target.name} — HP left ${target.hp}`);
       renderUnits();
       // slight delay to visualize
       await sleep(speedMs);
@@ -243,12 +240,12 @@ async function connectWallet(){
     if(window.sui && window.sui.request){
       const accounts = await window.sui.request({ method: 'sui_requestAccounts' });
       const addr = accounts[0];
-      id('walletAddr').innerText = Connected: ${addr};
+      id('walletAddr').innerText = `Connected: ${addr}`;
       appendLog('Wallet connected: '+addr);
     } else {
       // fallback mock
       const fake = '0x'+Math.random().toString(16).substr(2,8)+'...'+Math.random().toString(16).substr(2,6);
-      id('walletAddr').innerText = Connected (demo): ${fake};
+      id('walletAddr').innerText = `Connected (demo): ${fake}`;
       appendLog('Wallet connected (demo): '+fake);
     }
   } catch(e){
@@ -284,4 +281,4 @@ resetGame();
 appendLog('Prototype ready. Press Start to play.');
 </script>
 </body>
-</html>
+</html>"
