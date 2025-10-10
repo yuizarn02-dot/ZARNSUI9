@@ -3,143 +3,206 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ZARNSUI.IO — AI Auto Battle (SUI Integration)</title>
+<title>ZARNSUI Arena — Mobile Connect & AI Auto Battle</title>
 <style>
-  body{margin:0;background:#060b17;color:#e9eef6;font-family:Inter,system-ui,sans-serif}
-  .wrap{max-width:980px;margin:auto;padding:20px}
+  :root{--bg:#041026;--card:#071a2b;--accent:#00d0ff;--muted:#9fb;}
+  body{margin:0;background:linear-gradient(180deg,#030617,#041026);color:#eaf6ff;font-family:Inter,system-ui,Arial}
+  .wrap{max-width:980px;margin:14px auto;padding:10px}
   header{display:flex;justify-content:space-between;align-items:center}
-  header h1{font-size:18px;margin:0}
-  button{cursor:pointer;border:none;border-radius:8px;padding:8px 14px;font-weight:600}
-  .btn{background:#00d0ff;color:#06111e}
-  .btn:disabled{opacity:.4}
-  .arena{margin-top:16px;background:#0b1225;padding:16px;border-radius:10px;box-shadow:0 0 10px rgba(0,255,255,0.1)}
-  .teams{display:flex;justify-content:space-around;flex-wrap:wrap}
-  .unit{width:150px;background:#0e172f;padding:10px;border-radius:10px;text-align:center;margin:6px}
-  .unit img{width:100%;border-radius:8px}
-  .log{background:#0a1324;color:#aab6ca;padding:10px;border-radius:10px;font-size:13px;height:180px;overflow:auto;margin-top:10px}
+  button{border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
+  .btn{background:var(--accent);color:#041026}
+  .card{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;margin-top:12px}
+  .units{display:flex;gap:10px;flex-wrap:wrap}
+  .unit{background:#081a2b;padding:8px;border-radius:8px;text-align:center;width:160px}
+  .unit img{width:100%;height:100px;object-fit:cover;border-radius:6px}
+  .log{background:#02131e;padding:8px;border-radius:8px;color:var(--muted);height:160px;overflow:auto}
+  input{padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#eaf6ff}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>🪙 ZARNSUI Arena — AI Auto Battle</h1>
-    <div>
-      <span id="walletAddr">Wallet: Not connected</span>
-      <button id="connectWalletBtn" class="btn">Connect Wallet (SUI)</button>
-    </div>
-  </header>
-
-  <div class="arena">
-    <div style="text-align:center;margin-bottom:8px;">
-      <button id="startBtn" class="btn">▶ Start Battle</button>
-      <button id="resetBtn" class="btn" style="background:#ff5555">⟲ Reset</button>
-    </div>
-
-    <div class="teams">
+  <div class="wrap">
+    <header>
+      <h2>🪙 ZARNSUI Arena — AI Auto Battle (devnet)</h2>
       <div>
-        <h3>AI Team A</h3>
-        <div id="playerUnits"></div>
+        <span id="walletAddr">Wallet: Not connected</span>
       </div>
-      <div>
-        <h3>AI Team B</h3>
-        <div id="aiUnits"></div>
+    </header>
+
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button id="autoConnect" class="btn">Connect Wallet (auto)</button>
+        <input id="pasteAddr" placeholder="Paste wallet address (0x...)" style="min-width:220px" />
+        <button id="loadPaste" class="btn">Load from Address</button>
+        <button id="startBtn" class="btn" style="background:#12b981">▶ Start Battle</button>
+        <button id="resetBtn" style="background:#ff5a66;color:white">⟲ Reset</button>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+        <div style="flex:1">
+          <h3>AI Team A</h3>
+          <div id="teamA" class="units"></div>
+        </div>
+        <div style="flex:1">
+          <h3>AI Team B</h3>
+          <div id="teamB" class="units"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div id="log" class="log">🧠 Waiting...</div>
       </div>
     </div>
-    <div class="log" id="log">🧠 Waiting for action...</div>
   </div>
-</div>
 
 <script type="module">
 import { JsonRpcProvider } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
-
 const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
 
-async function connectSuiWallet() {
-  try {
-    if(window.sui && window.sui.request){
-      const addr = await window.sui.request({ method: 'sui_requestAccounts' });
-      const address = addr[0];
-      document.getElementById("walletAddr").innerText = "Wallet: " + address;
-      appendLog("Connected to wallet: " + address);
-      return address;
-    } else {
-      alert("No SUI wallet found. Install Suiet or Sui Wallet first.");
-      return null;
-    }
-  } catch(err){
-    console.error(err);
-    alert("Connection failed: " + err);
-    return null;
-  }
-}
+/* UI refs */
+const walletAddrEl = document.getElementById('walletAddr');
+const autoConnectBtn = document.getElementById('autoConnect');
+const pasteInput = document.getElementById('pasteAddr');
+const loadPasteBtn = document.getElementById('loadPaste');
+const startBtn = document.getElementById('startBtn');
+const resetBtn = document.getElementById('resetBtn');
+const teamAEl = document.getElementById('teamA');
+const teamBEl = document.getElementById('teamB');
+const logEl = document.getElementById('log');
 
-async function fetchNFTs(address){
-  const res = await provider.getOwnedObjects({ owner: address, options: { showDisplay: true, showType: true }});
-  return (res.data || []).filter(o => o.display?.data);
-}
+function appendLog(t){ logEl.innerHTML = `<div>${new Date().toLocaleTimeString()} — ${escapeHtml(t)}</div>` + logEl.innerHTML; }
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function nftToUnit(n){
-  const name = n.display?.data?.name || "NFT Unit";
-  const img = n.display?.data?.image_url || "";
-  const hp = 60 + Math.floor(Math.random()*60);
-  const atk = 20 + Math.floor(Math.random()*40);
-  const spd = 10 + Math.floor(Math.random()*30);
-  return { name, hp, atk, spd, img };
-}
-
-function makeUnit(name,hp,atk,spd,img){ return {name,hp,atk,spd,img}; }
+/* Units factory & defaults */
+function makeUnit(name,hp,atk,spd,img){ return { id: Date.now().toString(16)+Math.random().toString(16).slice(2,8), name, hpMax:hp, hp, atk, spd, img, alive:true }; }
 
 let teamA = [
-  makeUnit("Alpha Guard",120,26,22,"https://i.ibb.co/3Y2QxwH/alpha-guard.png"),
-  makeUnit("Pulse Rider",92,34,30,"https://i.ibb.co/55wFTQH/pulse-rider.png"),
-  makeUnit("Synth Mage",70,44,40,"https://i.ibb.co/xMYw6Dy/synth-mage.png")
+  makeUnit('Alpha Guard',120,26,22,'https://i.ibb.co/3Y2QxwH/alpha-guard.png'),
+  makeUnit('Pulse Rider',92,34,30,'https://i.ibb.co/55wFTQH/pulse-rider.png'),
+  makeUnit('Synth Mage',70,44,40,'https://i.ibb.co/xMYw6Dy/synth-mage.png')
 ];
 let teamB = [
-  makeUnit("Corruptor",130,22,18,"https://i.ibb.co/xH9TYLX/corruptor.png"),
-  makeUnit("Drone",80,36,28,"https://i.ibb.co/jvbctQ2/drone.png"),
-  makeUnit("Hivemind",60,48,35,"https://i.ibb.co/LnRjhCW/hivemind.png")
+  makeUnit('Corruptor',130,22,18,'https://i.ibb.co/xH9TYLX/corruptor.png'),
+  makeUnit('Drone',80,36,28,'https://i.ibb.co/jvbctQ2/drone.png'),
+  makeUnit('Hivemind',60,48,35,'https://i.ibb.co/LnRjhCW/hivemind.png')
 ];
 
-function renderTeams(){
-  const a=document.getElementById("playerUnits"); a.innerHTML="";
-  const b=document.getElementById("aiUnits"); b.innerHTML="";
-  teamA.forEach(u=>{a.innerHTML+=`<div class="unit"><img src="${u.img}"><div><b>${u.name}</b><br>HP:${u.hp} ATK:${u.atk} SPD:${u.spd}</div></div>`});
-  teamB.forEach(u=>{b.innerHTML+=`<div class="unit"><img src="${u.img}"><div><b>${u.name}</b><br>HP:${u.hp} ATK:${u.atk} SPD:${u.spd}</div></div>`});
+function render(){
+  teamAEl.innerHTML = ''; teamBEl.innerHTML = '';
+  teamA.forEach(u => teamAEl.appendChild(unitCard(u)));
+  teamB.forEach(u => teamBEl.appendChild(unitCard(u)));
 }
-function appendLog(msg){const el=document.getElementById("log");el.innerHTML=`<div>${new Date().toLocaleTimeString()} — ${msg}</div>`+el.innerHTML;}
+function unitCard(u){
+  const d = document.createElement('div'); d.className='unit';
+  d.innerHTML = `<img src="${u.img||'https://i.ibb.co/3Y2QxwH/alpha-guard.png'}" /><div style="margin-top:6px"><b>${u.name}</b><div style="font-size:13px;color:#9fb">HP:${u.hp} • ATK:${u.atk} • SPD:${u.spd}</div></div>`;
+  return d;
+}
 
+/* fetch owned objects (NFTs) by address on devnet */
+async function fetchNFTsByAddress(address){
+  appendLog('Fetching owned objects for ' + address);
+  const res = await provider.getOwnedObjects({ owner: address, options: { showDisplay: true, showType: true, showContent:true }});
+  const objs = res.data || [];
+  // filter objects with display metadata (likely NFTs)
+  const nfts = objs.filter(o => o.display && o.display.data);
+  appendLog('Found ' + nfts.length + ' objects (display metadata available).');
+  return nfts;
+}
+
+/* map nft display metadata -> unit (heuristic) */
+function nftToUnit(n){
+  const display = n.display?.data || {};
+  const name = display.name || (n.type ? n.type.split('::').pop() : 'NFT');
+  const img = display.image || display.url || '';
+  // heuristic mapping
+  let hp=80, atk=25, spd=20;
+  const s = name.toLowerCase();
+  if(s.includes('guard')){ hp=120; atk=26; spd=22; }
+  else if(s.includes('rider')){ hp=92; atk=34; spd=30; }
+  else if(s.includes('mage')){ hp=70; atk=44; spd=40; }
+  else { hp=60+Math.floor(Math.random()*80); atk=20+Math.floor(Math.random()*40); spd=10+Math.floor(Math.random()*40); }
+  return makeUnit(name, hp, atk, spd, img);
+}
+
+/* load from extension (if available) */
+async function autoConnect(){
+  try {
+    if(window.sui && window.sui.request){
+      const res = await window.sui.request({ method: 'sui_requestAccounts' });
+      const addr = res[0];
+      walletAddrEl.innerText = 'Wallet: ' + addr;
+      localStorage.setItem('zarnsui_address', addr);
+      appendLog('Connected via extension: ' + addr);
+      await loadFromAddress(addr);
+    } else {
+      alert('No extension wallet detected in this browser. Use index page to paste address or use desktop Chrome with Suiet installed.');
+    }
+  } catch(e){
+    console.error(e);
+    alert('Connect failed: ' + (e.message || e));
+  }
+}
+
+/* load from pasted address or saved storage */
+async function loadFromAddress(address){
+  if(!address) return appendLog('No address provided');
+  walletAddrEl.innerText = 'Wallet: ' + address;
+  localStorage.setItem('zarnsui_address', address);
+  // fetch NFTs and map to teamA
+  try {
+    const nfts = await fetchNFTsByAddress(address);
+    if(nfts.length){
+      const units = nfts.slice(0,3).map(nftToUnit);
+      // pad if less than 3
+      while(units.length < 3) units.push(makeUnit('Fallback',80,25,20,''));
+      teamA = units;
+      appendLog('Loaded ' + units.length + ' units from NFTs');
+    } else {
+      appendLog('No NFTs with display metadata found — keeping defaults');
+    }
+    render();
+  } catch(e){
+    console.error(e);
+    appendLog('Error loading NFTs: ' + e.message);
+  }
+}
+
+/* Simple battle engine (auto) */
 async function startBattle(){
-  appendLog("⚔️ Battle started!");
-  let hpA=teamA.reduce((s,u)=>s+u.hp,0);
-  let hpB=teamB.reduce((s,u)=>s+u.hp,0);
-  while(hpA>0 && hpB>0){
-    const atkA=teamA[Math.floor(Math.random()*teamA.length)];
-    const atkB=teamB[Math.floor(Math.random()*teamB.length)];
-    hpB -= atkA.atk; hpA -= atkB.atk;
-    appendLog(`${atkA.name} hits for ${atkA.atk} | ${atkB.name} hits for ${atkB.atk}`);
+  appendLog('Battle started.');
+  let rng = () => Math.random();
+  // copy teams
+  teamA = teamA.map(u => ({ ...u, hp: u.hpMax, alive:true }));
+  teamB = teamB.map(u => ({ ...u, hp: u.hpMax, alive:true }));
+  render();
+  while(teamA.some(u=>u.alive) && teamB.some(u=>u.alive)){
+    // choose attackers
+    const a = teamA.filter(u=>u.alive)[Math.floor(rng()*teamA.filter(u=>u.alive).length)];
+    const b = teamB.filter(u=>u.alive)[Math.floor(rng()*teamB.filter(u=>u.alive).length)];
+    const dmgA = Math.max(1, a.atk + Math.floor((rng()-0.5)*6));
+    const dmgB = Math.max(1, b.atk + Math.floor((rng()-0.5)*6));
+    // apply
+    b.hp -= dmgA; if(b.hp <= 0){ b.hp = 0; b.alive = false; appendLog(`${a.name} hits ${b.name} for ${dmgA} → eliminated`); }
+    a.hp -= dmgB; if(a.hp <= 0){ a.hp = 0; a.alive = false; appendLog(`${b.name} hits ${a.name} for ${dmgB} → eliminated`); }
+    render();
     await new Promise(r=>setTimeout(r,500));
   }
-  const result = hpA>hpB ? "AI Team A wins!" : "AI Team B wins!";
-  appendLog(result);
+  const winner = teamA.some(u=>u.alive) ? 'AI Team A' : 'AI Team B';
+  appendLog('Match ended — Winner: ' + winner);
 }
 
-document.getElementById("connectWalletBtn").onclick = async ()=>{
-  const addr = await connectSuiWallet();
-  if(!addr) return;
-  const nfts = await fetchNFTs(addr);
-  if(nfts.length){
-    teamA = nfts.slice(0,3).map(n=>nftToUnit(n));
-    appendLog(`Loaded ${teamA.length} NFTs as AI units!`);
-    renderTeams();
-  } else {
-    appendLog("No NFTs found, using default units.");
-  }
-};
+/* wire UI */
+autoConnectBtn.addEventListener('click', autoConnect);
+loadPasteBtn.addEventListener('click', ()=>{ const v = pasteInput.value.trim() || localStorage.getItem('zarnsui_address'); loadFromAddress(v); });
+startBtn.addEventListener('click', ()=> startBattle());
+resetBtn.addEventListener('click', ()=>{ localStorage.removeItem('zarnsui_address'); location.reload(); });
 
-document.getElementById("startBtn").onclick = async ()=> startBattle();
-document.getElementById("resetBtn").onclick = ()=>{location.reload();};
-renderTeams();
-appendLog("Game ready. Connect Wallet to load NFT units.");
+/* auto-load from storage on start */
+(function init(){
+  const saved = localStorage.getItem('zarnsui_address');
+  if(saved){ pasteInput.value = saved; loadFromAddress(saved); }
+  render();
+  appendLog('Prototype ready. Use Auto Connect (extension) or paste address from Suiet mobile.');
+})();
 </script>
 </body>
 </html>
