@@ -206,3 +206,155 @@ resetBtn.addEventListener('click', ()=>{ localStorage.removeItem('zarnsui_addres
 </script>
 </body>
 </html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI Mobile Simple — AI Auto Battle (SUI Devnet)</title>
+<style>
+  body{margin:0;background:#041026;color:#eaf6ff;font-family:Inter,Arial,Helvetica,sans-serif}
+  .wrap{max-width:900px;margin:20px auto;padding:16px}
+  .card{background:#071b2a;border-radius:10px;padding:16px;margin-top:10px;box-shadow:0 0 10px rgba(0,255,255,0.1)}
+  button{border:none;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+  .btn{background:#00d0ff;color:#041026}
+  input{padding:10px;border-radius:6px;border:1px solid #223344;background:#091729;color:#eaf6ff;width:100%}
+  .units{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;justify-content:center}
+  .unit{background:#0a1f36;padding:10px;border-radius:8px;text-align:center;width:160px}
+  .unit img{width:100%;border-radius:6px}
+  .log{background:#031423;padding:10px;border-radius:8px;color:#a8b9d8;font-size:13px;height:150px;overflow:auto;margin-top:10px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>🪙 ZARNSUI Mobile — AI Auto Battle (SUI Devnet)</h2>
+    <div class="card">
+      <label>วางที่อยู่กระเป๋า (Sui Address):</label>
+      <input id="addrInput" placeholder="ตัวอย่าง: 0x8e64b5..." />
+      <div style="margin-top:10px;text-align:center;">
+        <button id="loadBtn" class="btn">🎮 เริ่มเล่นด้วย Address นี้</button>
+      </div>
+    </div>
+
+    <div class="card" id="gameArea" style="display:none;">
+      <div><b>Address:</b> <span id="addrShow"></span></div>
+      <div style="margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="startBtn" class="btn">▶ Start Battle</button>
+        <button id="resetBtn" class="btn" style="background:#ef4444;color:white;">⟲ Reset</button>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h3>AI Team A (Player)</h3>
+        <div id="teamA" class="units"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <h3>AI Team B (Opponent)</h3>
+        <div id="teamB" class="units"></div>
+      </div>
+
+      <div class="log" id="log">🧠 Waiting...</div>
+    </div>
+  </div>
+
+<script type="module">
+import { JsonRpcProvider } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
+const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
+
+const addrInput = document.getElementById('addrInput');
+const loadBtn = document.getElementById('loadBtn');
+const addrShow = document.getElementById('addrShow');
+const teamAEl = document.getElementById('teamA');
+const teamBEl = document.getElementById('teamB');
+const logEl = document.getElementById('log');
+const gameArea = document.getElementById('gameArea');
+
+function appendLog(t){ logEl.innerHTML = `<div>${new Date().toLocaleTimeString()} — ${t}</div>` + logEl.innerHTML; }
+
+function makeUnit(name,hp,atk,spd,img){
+  return { name, hpMax:hp, hp, atk, spd, img, alive:true };
+}
+
+let teamA = [
+  makeUnit('Alpha Guard',120,26,22,'https://i.ibb.co/3Y2QxwH/alpha-guard.png'),
+  makeUnit('Pulse Rider',92,34,30,'https://i.ibb.co/55wFTQH/pulse-rider.png'),
+  makeUnit('Synth Mage',70,44,40,'https://i.ibb.co/xMYw6Dy/synth-mage.png')
+];
+let teamB = [
+  makeUnit('Corruptor',130,22,18,'https://i.ibb.co/xH9TYLX/corruptor.png'),
+  makeUnit('Drone',80,36,28,'https://i.ibb.co/jvbctQ2/drone.png'),
+  makeUnit('Hivemind',60,48,35,'https://i.ibb.co/LnRjhCW/hivemind.png')
+];
+
+function renderTeams(){
+  teamAEl.innerHTML=''; teamBEl.innerHTML='';
+  teamA.forEach(u=>teamAEl.appendChild(unitCard(u)));
+  teamB.forEach(u=>teamBEl.appendChild(unitCard(u)));
+}
+function unitCard(u){
+  const d=document.createElement('div');
+  d.className='unit';
+  d.innerHTML=`<img src="${u.img}" alt="${u.name}"/><div><b>${u.name}</b><br>HP:${u.hp} ATK:${u.atk} SPD:${u.spd}</div>`;
+  return d;
+}
+
+async function fetchNFTs(addr){
+  appendLog('Fetching NFTs for '+addr);
+  const res = await provider.getOwnedObjects({ owner: addr, options:{showDisplay:true,showType:true}});
+  const objs = res.data || [];
+  const nfts = objs.filter(o=>o.display && o.display.data);
+  appendLog('Found '+nfts.length+' NFT(s)');
+  return nfts;
+}
+
+function nftToUnit(n){
+  const display=n.display?.data||{};
+  const name=display.name||'NFT Unit';
+  const img=display.image||'';
+  const hp=60+Math.floor(Math.random()*60);
+  const atk=20+Math.floor(Math.random()*40);
+  const spd=10+Math.floor(Math.random()*30);
+  return makeUnit(name,hp,atk,spd,img);
+}
+
+loadBtn.addEventListener('click', async ()=>{
+  const addr = addrInput.value.trim();
+  if(!addr.startsWith('0x')) return alert('กรุณาวาง address ที่ขึ้นต้นด้วย 0x...');
+  addrShow.innerText = addr;
+  gameArea.style.display='block';
+  const nfts = await fetchNFTs(addr);
+  if(nfts.length){
+    teamA = nfts.slice(0,3).map(nftToUnit);
+    appendLog('Loaded '+teamA.length+' NFT units from address.');
+  } else {
+    appendLog('No NFTs found — using default team.');
+  }
+  renderTeams();
+});
+
+document.getElementById('startBtn').addEventListener('click', async ()=>{
+  appendLog('Battle started!');
+  let rng=()=>Math.random();
+  teamA = teamA.map(u=>({...u,hp:u.hpMax,alive:true}));
+  teamB = teamB.map(u=>({...u,hp:u.hpMax,alive:true}));
+  renderTeams();
+  while(teamA.some(u=>u.alive) && teamB.some(u=>u.alive)){
+    const a=teamA.filter(u=>u.alive)[Math.floor(rng()*teamA.filter(u=>u.alive).length)];
+    const b=teamB.filter(u=>u.alive)[Math.floor(rng()*teamB.filter(u=>u.alive).length)];
+    const dmgA=Math.max(1,a.atk+Math.floor((rng()-0.5)*6));
+    const dmgB=Math.max(1,b.atk+Math.floor((rng()-0.5)*6));
+    b.hp-=dmgA;if(b.hp<=0){b.hp=0;b.alive=false;appendLog(`${a.name} defeated ${b.name}`);}
+    a.hp-=dmgB;if(a.hp<=0){a.hp=0;a.alive=false;appendLog(`${b.name} defeated ${a.name}`);}
+    renderTeams();
+    await new Promise(r=>setTimeout(r,500));
+  }
+  const winner = teamA.some(u=>u.alive)?'Team A (You)':'Team B (AI)';
+  appendLog('🏆 Winner: '+winner);
+});
+
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  addrInput.value=''; gameArea.style.display='none'; logEl.innerHTML='🧠 Waiting...';
+});
+</script>
+</body>
+</html>
