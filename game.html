@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ZARNSUI Arena — AI vs AI Auto Battle</title>
+<title>ZARNSUI Arena — AI Auto Battle (SUI Integration)</title>
 <style>
   :root{--bg:#071021;--card:#0f1724;--accent:#06b6d4;--muted:#94a3b8;}
   body{margin:0;background:linear-gradient(180deg,#071021,#021024);color:#e6eef6;font-family:Inter,system-ui,Arial,Helvetica,sans-serif}
@@ -32,6 +32,7 @@
       <h1>🪙 ZARNSUI Arena — AI Auto Battle</h1>
       <div>
         <span id="walletAddr" class="small">Wallet: Not connected (demo)</span>
+        <button id="connectWalletBtn" class="btn" style="margin-left:10px">Connect Wallet (Sui)</button>
       </div>
     </header>
 
@@ -76,7 +77,10 @@
         <div class="card outline">
           <h3>Match Summary</h3>
           <div id="result" style="font-weight:700;margin-top:8px">—</div>
-          <div class="small" style="margin-top:8px">This mode runs two AIs vs each other. Use Reset to restore squads.</div>
+          <div class="small" style="margin-top:8px">This mode runs two AIs vs each other. Use Reset to restore squads. After match you can send a claim to relayer (devnet).</div>
+          <div style="margin-top:8px">
+            <button id="claimBtn" class="btn" disabled>Claim Reward (Send to Relayer)</button>
+          </div>
         </div>
 
         <div class="card outline" style="margin-top:12px">
@@ -91,146 +95,159 @@
       </aside>
     </div>
 
-    <footer>© ZARNSUI Prototype — AI Auto Battle mode (Sui integration later)</footer>
+    <footer>© ZARNSUI Prototype — AI Auto Battle mode (Sui integration)</footer>
   </div>
 
-<script>
-/* -------------------------
-   ZARNSUI: AI Auto Battle
-   ------------------------- */
+<!-- LOAD SUI.JS FROM CDN -->
+<script type="module">
+import { JsonRpcProvider, Ed25519Keypair, toB64 } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
+
+/* --------------------------
+   SUI Integration: devnet
+   -------------------------- */
+const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
+
+async function connectSuiWallet() {
+  try {
+    if (window.sui && window.sui.request) {
+      const addresses = await window.sui.request({ method: 'sui_requestAccounts' });
+      const address = addresses[0];
+      document.getElementById('walletAddr').innerText = 'Wallet: ' + address;
+      console.log('Connected Sui address', address);
+      return address;
+    } else {
+      alert('No Sui wallet detected. Install Suiet / Sui Wallet / Ethos (browser extension) and reload.');
+      return null;
+    }
+  } catch (e) {
+    console.error('connectSuiWallet error', e);
+    return null;
+  }
+}
+
+/* fetch owned objects and filter NFTs */
+async function fetchOwnedObjects(address) {
+  const res = await provider.getOwnedObjects({ owner: address, options: { showType: true, showDisplay: true, showContent: true } });
+  return res.data || [];
+}
+
+/* map nft object to a game unit - heuristic mapping */
+function nftToUnit(nftObj) {
+  const display = nftObj.display?.data || {};
+  const name = display.name || (nftObj.type ? nftObj.type.split('::').pop() : 'NFT');
+  // simple name-based mapping - edit to match your NFT metadata structure
+  let hp=80, atk=25, spd=20;
+  const n = name.toLowerCase();
+  if (n.includes('guard')) { hp=120; atk=26; spd=22; }
+  else if (n.includes('rider')) { hp=92; atk=34; spd=30; }
+  else if (n.includes('mage')) { hp=70; atk=44; spd=40; }
+  else { hp = 80 + Math.floor(Math.random()*80); atk = 20 + Math.floor(Math.random()*40); spd = 10 + Math.floor(Math.random()*50); }
+
+  const img = display.image || display.url || '';
+  return { id: nftObj.objectId || nftObj.data?.objectId, name, hpMax: hp, hp, atk, spd, img };
+}
+
+/* public function to call from game UI */
+export async function loadPlayerUnitsFromWallet() {
+  const addr = await connectSuiWallet();
+  if (!addr) return null;
+  const objs = await fetchOwnedObjects(addr);
+  // filter for likely NFTs (has display or content)
+  const nfts = objs.filter(o => (o.display && o.display.data) || (o.type && o.type.toLowerCase().includes('nft')));
+  const units = nfts.slice(0,3).map(n => nftToUnit(n));
+  while (units.length < 3) units.push({ id: 'fallback'+units.length, name:'Fallback', hpMax:80, hp:80, atk:25, spd:25, img: '' });
+  return { address: addr, units };
+}
+
+/* --------------------------
+   GAME LOGIC (AI Auto Battle)
+   The rest of code runs the existing prototype engine but now we can replace player units
+   -------------------------- */
 const logEl = document.getElementById('log');
-const randSeed = Math.floor(Date.now() % 1000000);
-let rng = RNG(randSeed);
-
-function appendLog(t){
-  const now = new Date().toLocaleTimeString();
-  logEl.innerHTML = `<div>${now} — ${escapeHtml(t)}</div>` + logEl.innerHTML;
-}
+function appendLog(t){ const now = new Date().toLocaleTimeString(); logEl.innerHTML = `<div>${now} — ${escapeHtml(t)}</div>` + logEl.innerHTML; }
 function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-function RNG(seed=12345){
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 0xFFFFFFFF; };
-}
-
-/* Unit factory */
-function makeUnit(name, hp, atk, spd, img){
-  return { id: idRand(), name, hpMax:hp, hp:hp, atk, spd, img, alive:true };
-}
+function RNG(seed=12345){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/0xFFFFFFFF; }; }
+function makeUnit(name,hp,atk,spd,img){ return { id: idRand(), name, hpMax:hp, hp, atk, spd, img, alive:true }; }
 function idRand(){ return 'u'+Math.floor(Math.random()*1e9).toString(16); }
 
-/* default squads */
-const defaultA = [
-  makeUnit('Alpha Guard', 120, 26, 22, 'https://i.ibb.co/3Y2QxwH/alpha-guard.png'),
-makeUnit('Pulse Rider', 92, 34, 30, 'https://i.ibb.co/55wFTQH/pulse-rider.png'),
-makeUnit('Synth Mage', 70, 44, 40, 'https://i.ibb.co/xMYw6Dy/synth-mage.png'),
-makeUnit('Corruptor', 130, 22, 18, 'https://i.ibb.co/xH9TYLX/corruptor.png'),
-makeUnit('Drone', 80, 36, 28, 'https://i.ibb.co/jvbctQ2/drone.png'),
-makeUnit('Hivemind', 60, 48, 35, 'https://i.ibb.co/LnRjhCW/hivemind.png'),
-];
-const defaultB = [
-  makeUnit('Alpha Guard', 120, 26, 22, 'https://i.ibb.co/3Y2QxwH/alpha-guard.png'),
-makeUnit('Pulse Rider', 92, 34, 30, 'https://i.ibb.co/55wFTQH/pulse-rider.png'),
-makeUnit('Synth Mage', 70, 44, 40, 'https://i.ibb.co/xMYw6Dy/synth-mage.png'),
-makeUnit('Corruptor', 130, 22, 18, 'https://i.ibb.co/xH9TYLX/corruptor.png'),
-makeUnit('Drone', 80, 36, 28, 'https://i.ibb.co/jvbctQ2/drone.png'),
-makeUnit('Hivemind', 60, 48, 35, 'https://i.ibb.co/LnRjhCW/hivemind.png'),
-];
+const defaultA = [ makeUnit('Alpha Guard',120,26,22,''), makeUnit('Pulse Rider',92,34,30,''), makeUnit('Synth Mage',70,44,40,'') ];
+const defaultB = [ makeUnit('Corruptor',130,22,18,''), makeUnit('Drone',80,36,28,''), makeUnit('Hivemind',60,48,35,'') ];
 
-let teamA = [];
-let teamB = [];
-let running=false;
-let paused=false;
-let stepMs=650;
-let autoLoop=null;
+let teamA = [], teamB = [], running=false, paused=false, stepMs=650, rng = RNG(Date.now()%1000000);
 
-/* UI elements */
+/* UI refs */
 const startBtn = document.getElementById('startBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const fastBtn = document.getElementById('fastBtn');
 const resetBtn = document.getElementById('resetBtn');
+const claimBtn = document.getElementById('claimBtn');
 
-startBtn.onclick = ()=>{ if(!running){ startAutoMatch(); } };
-pauseBtn.onclick = ()=>{ paused = !paused; pauseBtn.innerText = paused ? '▶ Resume' : '⏸ Pause'; appendLog(paused ? 'Auto-play paused' : 'Auto-play resumed'); };
+startBtn.onclick = ()=>{ if(!running) startAutoMatch(); };
+pauseBtn.onclick = ()=>{ paused=!paused; pauseBtn.innerText = paused ? '▶ Resume' : '⏸ Pause'; appendLog(paused ? 'Auto-play paused' : 'Auto-play resumed'); };
 fastBtn.onclick = ()=>{ stepMs = (stepMs===650?150:650); fastBtn.innerText = stepMs===150 ? '⚡ Fast (ON)' : '⚡ Fast'; appendLog('Speed toggled'); };
 resetBtn.onclick = ()=>{ resetGame(); appendLog('Game reset'); };
 
-function renderUnits(){
-  const aEl = document.getElementById('playerUnits'); aEl.innerHTML='';
-  const bEl = document.getElementById('aiUnits'); bEl.innerHTML='';
+async function renderUnits(){
+  const aEl=document.getElementById('playerUnits'); aEl.innerHTML='';
+  const bEl=document.getElementById('aiUnits'); bEl.innerHTML='';
   teamA.forEach(u=> aEl.appendChild(unitCard(u)));
   teamB.forEach(u=> bEl.appendChild(unitCard(u)));
   document.getElementById('playerHP').innerText = `HP: ${squadTotal(teamA)}`;
   document.getElementById('aiHP').innerText = `HP: ${squadTotal(teamB)}`;
 }
-function unitCard(u){
-  const d = document.createElement('div'); d.className='unit';
-  d.innerHTML = `<img src="${u.img}" alt="${u.name}"><div style="font-weight:700;margin-top:8px">${u.name}</div><div class="small">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>`;
-  return d;
-}
+function unitCard(u){ const d=document.createElement('div'); d.className='unit'; d.innerHTML = `<img src="${u.img||'https://i.ibb.co/3Y2QxwH/alpha-guard.png'}" alt="${u.name}"><div style="font-weight:700;margin-top:8px">${u.name}</div><div class="small">HP: ${u.hp}/${u.hpMax} • ATK: ${u.atk} • SPD: ${u.spd}</div>`; return d; }
 function squadTotal(s){ return s.reduce((sum,x)=>sum+(x.alive?x.hp:0),0); }
 function alive(s){ return s.filter(u=>u.alive); }
 
-/* Core match loop */
 async function runRound(speedMs=650){
-  // build turn order
-  const turn = [...alive(teamA), ...alive(teamB)].sort((x,y)=>y.spd - x.spd);
+  const turn=[...alive(teamA),...alive(teamB)].sort((x,y)=>y.spd-x.spd);
   for(const actor of turn){
-    if(paused) { await sleep(100); continue; }
+    if(paused){ await sleep(100); continue; }
     if(!running) return;
     if(!actor.alive) continue;
     const isA = teamA.some(u=>u.id===actor.id);
     const enemies = isA ? alive(teamB) : alive(teamA);
     if(enemies.length===0) break;
-    const target = chooseTarget(actor, enemies);
+    const target = chooseTarget(actor,enemies);
     const variance = Math.floor((rng()-0.5)*6);
     const damage = Math.max(1, actor.atk + variance);
     target.hp -= damage;
-    if(target.hp <= 0){ target.hp = 0; target.alive=false; appendLog(`${actor.name} hits ${target.name} for ${damage} → ${target.name} eliminated`); }
+    if(target.hp<=0){ target.hp=0; target.alive=false; appendLog(`${actor.name} hits ${target.name} for ${damage} → ${target.name} eliminated`); }
     else appendLog(`${actor.name} hits ${target.name} for ${damage} → HP left ${target.hp}`);
     renderUnits();
     await sleep(speedMs);
   }
 }
 
-function chooseTarget(actor, enemies){
-  // heuristic: if high SPD, finish off low hp; if high ATK, hit highest ATK; else random
-  if(actor.spd >= 30){
-    return enemies.slice().sort((a,b)=>a.hp - b.hp)[0];
-  }
-  if(actor.atk >= 40){
-    return enemies.slice().sort((a,b)=>b.atk - a.atk)[0];
-  }
+function chooseTarget(actor,enemies){
+  if(actor.spd>=30) return enemies.slice().sort((a,b)=>a.hp-b.hp)[0];
+  if(actor.atk>=40) return enemies.slice().sort((a,b)=>b.atk-a.atk)[0];
   return enemies[Math.floor(rng()*enemies.length)];
 }
 
 async function startAutoMatch(){
   if(running) return;
-  running = true;
-  paused = false;
-  appendLog('Auto-match started (AI vs AI) — seed: '+randSeed);
-  document.getElementById('result').innerText = 'Running...';
-  // copy defaults to fresh objects
-  teamA = defaultA.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
+  running=true; paused=false;
+  appendLog('Auto-match started — seed:'+ (Date.now()%1000000));
+  document.getElementById('result').innerText='Running...';
+  // if player units are empty, use defaultA; else keep current teamA
+  if(teamA.length===0) teamA = defaultA.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
   teamB = defaultB.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
   renderUnits();
-  // loop rounds until one side dead
   while(running && alive(teamA).length && alive(teamB).length){
     await runRound(stepMs);
-    // small pause to let UI update
     await sleep(50);
   }
-  running = false;
+  running=false;
   const aAlive = alive(teamA).length, bAlive = alive(teamB).length;
   const winner = (aAlive>0 && bAlive===0) ? 'AI Team A' : (bAlive>0 && aAlive===0 ? 'AI Team B' : (aAlive> bAlive ? 'AI Team A' : 'AI Team B'));
   appendLog('Match ended — Winner: '+winner);
-  document.getElementById('result').innerText = winner + (winner==='AI Team A' ? ' (left)' : ' (right)');
-  return;
+  document.getElementById('result').innerText = winner;
+  claimBtn.disabled = (winner!=='AI Team A'); // demo: award left side
 }
 
 function resetGame(){
-  running=false;
-  paused=false;
+  running=false; paused=false;
   teamA = defaultA.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
   teamB = defaultB.map(u=> ({...u, id:idRand(), hp:u.hpMax, alive:true}));
   document.getElementById('result').innerText = '—';
@@ -238,17 +255,65 @@ function resetGame(){
   renderUnits();
 }
 
-/* helpers */
-function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
-function idRand(){ return 'u'+Math.floor(Math.random()*1e9).toString(16); }
+/* Utility */
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
-/* Wire wallet demo (no real on-chain operations) */
-function mockConnect(){ const fake='0x'+Math.random().toString(16).slice(2,10)+'...'; document.getElementById('walletAddr').innerText = 'Wallet: '+fake; appendLog('Mock wallet connected: '+fake); }
-mockConnect(); // show demo connected
+/* Connect wallet button behaviour — load player units from wallet and replace teamA */
+document.getElementById('connectWalletBtn').addEventListener('click', async ()=>{
+  const res = await loadPlayerUnitsFromWallet();
+  if(res && res.units){
+    teamA = res.units.map(u => ({...u, id: idRand(), hp: u.hpMax, alive: true}));
+    renderUnits();
+    appendLog('Loaded units from wallet: ' + res.address);
+  }
+});
+
+/* Portable load function defined above (works in this module scope) */
+async function loadPlayerUnitsFromWallet() {
+  try {
+    const addr = await connectSuiWallet();
+    if(!addr) return null;
+    const objs = await fetchOwnedObjects(addr);
+    const nfts = objs.filter(o => (o.display && o.display.data) || (o.type && o.type.toLowerCase().includes('nft')));
+    const units = nfts.slice(0,3).map(n => nftToUnit(n));
+    while (units.length < 3) units.push({ id:'fallback'+units.length, name:'Fallback', hpMax:80, hp:80, atk:25, spd:25, img:'' });
+    return { address: addr, units };
+  } catch(e){
+    console.error('loadPlayerUnitsFromWallet', e);
+    alert('Failed to load NFTs from wallet: ' + e.toString());
+    return null;
+  }
+}
+
+/* Claim button -> send matchResult to relayer (demo) */
+claimBtn.addEventListener('click', async ()=>{
+  // demo payload
+  const winner = document.getElementById('result').innerText;
+  if(!winner || winner==='—') return alert('No match result');
+  // For demo: assume winnerAddress is connected wallet (we loaded earlier)
+  // In real flow: collect signature from wallet proving ownership & result
+  const payload = {
+    matchResult: { winner: winner, winnerAddress: document.getElementById('walletAddr').innerText.replace('Wallet: ','') },
+    timestamp: Date.now()
+  };
+  try {
+    // change URL to your relayer endpoint
+    const res = await fetch('https://your-relayer.example.com/api/submit-match', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    appendLog('Relayer response: ' + JSON.stringify(json));
+    alert('Claim sent (demo). Check relayer response in log.');
+  } catch(err){
+    appendLog('Claim failed: ' + err.toString());
+    alert('Claim request failed: ' + err.toString());
+  }
+});
 
 /* init */
 resetGame();
-appendLog('AI Auto Battle prototype ready. Press Start to run matches.');
+appendLog('AI Auto Battle prototype (with Sui integration) ready. Use Connect Wallet to load your NFTs.');
+
 </script>
 </body>
 </html>
