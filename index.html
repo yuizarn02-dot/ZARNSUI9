@@ -1,180 +1,98 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html>
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZARNSUI.IO — Decentralized AI Game on SUI</title>
-
-  <style>
-    body {
-      font-family: "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #0d0d0d, #000);
-      color: white;
-      margin: 0;
-      text-align: center;
-    }
-
-    header {
-      background: rgba(255, 255, 255, 0.05);
-      padding: 20px;
-      font-size: 1.6em;
-      letter-spacing: 1px;
-      font-weight: bold;
-    }
-
-    main {
-      padding: 40px 20px;
-    }
-
-    button {
-      background: linear-gradient(90deg, #0070f3, #00c6ff);
-      color: white;
-      border: none;
-      padding: 12px 30px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-size: 1em;
-      transition: 0.2s;
-      margin: 10px;
-    }
-
-    button:hover {
-      opacity: 0.85;
-    }
-
-    .wallet-box {
-      margin-top: 50px;
-    }
-
-    .nft-gallery {
-      margin-top: 50px;
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 15px;
-    }
-
-    .nft-card {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      width: 180px;
-      padding: 10px;
-      transition: 0.3s;
-    }
-
-    .nft-card:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    .nft-card img {
-      width: 100%;
-      border-radius: 10px;
-    }
-
-    footer {
-      color: #999;
-      margin-top: 60px;
-      padding: 20px;
-      font-size: 0.9em;
-    }
-
-    .fade-in {
-      animation: fade 1s ease-in;
-    }
-
-    @keyframes fade {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI.IO — Connect Wallet (Mobile-friendly)</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;background:#041022;color:#e8f1fb;margin:0}
+  .wrap{max-width:840px;margin:20px auto;padding:16px}
+  .card{background:#07172a;padding:14px;border-radius:10px}
+  button{background:#00d0ff;color:#02101a;border:none;padding:10px 14px;border-radius:8px;font-weight:700}
+  input{padding:8px;border-radius:6px;border:1px solid #29445a;background:#081a2a;color:#eaf6ff;width:100%}
+  .row{display:flex;gap:8px;margin-top:8px}
+  a{color:#00d0ff}
+</style>
 </head>
-
 <body>
-  <header>🪙 ZARNSUI.IO — Decentralized AI Game on SUI</header>
+  <div class="wrap">
+    <h1>🔸 ZARNSUI.IO — Mobile Connect</h1>
+    <div class="card">
+      <p>เชื่อมกระเป๋า SUI (devnet) — เลือกวิธีที่สะดวก:</p>
+      <ol>
+        <li>ถ้ามี Suiet (extension) บนเบราว์เซอร์ → กด <b>Auto Connect</b></li>
+        <li>ถ้าใช้มือถือ → เปิดแอป Suiet, คัดลอก address แล้ววางในช่อง <b>Paste wallet address</b></li>
+      </ol>
 
-  <main>
-    <h2 class="fade-in">The Future of Gaming is <span style="color:#00c6ff;">On-Chain</span></h2>
+      <div style="margin-top:8px">
+        <button id="autoConnectBtn">Auto Connect (Extension)</button>
+      </div>
 
-    <div class="wallet-box fade-in">
-      <h3 id="walletStatus">Not Connected</h3>
-      <button id="connectBtn">Connect Wallet</button>
-      <button id="disconnectBtn" style="display:none; background:#f33;">Logout</button>
+      <div style="margin-top:12px">
+        <label class="small">Paste wallet address (จาก Suiet app):</label>
+        <div class="row">
+          <input id="addrInput" placeholder="วางที่อยู่กระเป๋าที่นี่ (0x...)" />
+          <button id="loadAddrBtn">Load NFTs</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <p>เมื่อต่อแล้ว ให้ไปที่หน้าเกม:</p>
+        <a href="game.html"><button>▶ Open Game</button></a>
+      </div>
+
+      <div id="status" style="margin-top:12px;color:#bcd">Status: Not connected</div>
     </div>
 
-    <div id="nftSection" class="fade-in" style="display:none;">
-      <h2>Your NFT Collection 🎨</h2>
-      <div class="nft-gallery" id="nftGallery"></div>
-    </div>
+    <p style="margin-top:12px;color:#9fb">หมายเหตุ: ระบบดึงข้อมูลจาก SUI devnet โดยตรง — ใช้ได้ฟรี</p>
+  </div>
 
-    <div class="fade-in" style="margin-top:50px;">
-      <a href="ZARNSUI_Game.zip" download>
-        <button>⬇️ Download Game</button>
-      </a>
-    </div>
-  </main>
+<script type="module">
+import { JsonRpcProvider } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
+const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
 
-  <footer>
-    © 2025 ZARNSUI.IO — Built on SUI Network | Powered by AI
-  </footer>
+const autoBtn = document.getElementById('autoConnectBtn');
+const loadBtn = document.getElementById('loadAddrBtn');
+const addrInput = document.getElementById('addrInput');
+const statusEl = document.getElementById('status');
 
-  <script>
-    const connectBtn = document.getElementById('connectBtn');
-    const disconnectBtn = document.getElementById('disconnectBtn');
-    const walletStatus = document.getElementById('walletStatus');
-    const nftSection = document.getElementById('nftSection');
-    const nftGallery = document.getElementById('nftGallery');
+function appendStatus(t){ statusEl.innerText = 'Status: ' + t; }
 
-    // จำลอง NFT (สามารถแทนที่ด้วยข้อมูลจริงจาก SUI ได้ภายหลัง)
-    const sampleNFTs = [
-      { name: "AI Sentinel #01", img: "https://i.imgur.com/0XjK7Wv.png" },
-      { name: "Cyber Beast #02", img: "https://i.imgur.com/DqS04B7.png" },
-      { name: "Quantum Spirit #03", img: "https://i.imgur.com/XQdKk6m.png" },
-    ];
-
-    connectBtn.onclick = () => {
-      const address = "0x" + Math.random().toString(16).substring(2, 10) + "..." + Math.random().toString(16).substring(2, 6);
-      localStorage.setItem("wallet", address);
-      walletStatus.innerText = "Connected: " + address;
-      connectBtn.style.display = "none";
-      disconnectBtn.style.display = "inline-block";
-      nftSection.style.display = "block";
-      renderNFTs();
-    };
-
-    disconnectBtn.onclick = () => {
-      localStorage.removeItem("wallet");
-      walletStatus.innerText = "Not Connected";
-      connectBtn.style.display = "inline-block";
-      disconnectBtn.style.display = "none";
-      nftSection.style.display = "none";
-    };
-
-    function renderNFTs() {
-      nftGallery.innerHTML = "";
-      sampleNFTs.forEach(n => {
-        const card = document.createElement("div");
-        card.className = "nft-card";
-        card.innerHTML = `<img src="${n.img}" alt="${n.name}" /><p>${n.name}</p>`;
-        nftGallery.appendChild(card);
-      });
+autoBtn.addEventListener('click', async ()=>{
+  try {
+    if(window.sui && window.sui.request){
+      const addrs = await window.sui.request({ method: 'sui_requestAccounts' });
+      const addr = addrs[0];
+      appendStatus('Connected (extension): ' + addr);
+      // save to localStorage so game page can read
+      localStorage.setItem('zarnsui_address', addr);
+      alert('Connected: ' + addr + '\nNow open Game page (Play ZARNSUI).');
+    } else {
+      alert('ไม่พบ Extension wallet บนเบราว์เซอร์นี้ (ใช้ Desktop Chrome หรือ Kiwi ที่ติดตั้ง Suiet)');
     }
+  } catch(e){
+    console.error(e);
+    alert('Connect failed: ' + (e.message||e));
+  }
+});
 
-    // โหลดสถานะตอนเปิดหน้า
-    window.onload = () => {
-      const savedWallet = localStorage.getItem("wallet");
-      if (savedWallet) {
-        walletStatus.innerText = "Connected: " + savedWallet;
-        connectBtn.style.display = "none";
-        disconnectBtn.style.display = "inline-block";
-        nftSection.style.display = "block";
-        renderNFTs();
-      }
-    };
-  </script>
+loadBtn.addEventListener('click', async ()=>{
+  const addr = addrInput.value.trim();
+  if(!addr) return alert('Paste your SUI address first (from Suiet app).');
+  // optional: validate basic 0x prefix
+  if(!addr.startsWith('0x')) {
+    if(!confirm('ที่อยู่ไม่ขึ้นต้นด้วย 0x — คุณต้องแน่ใจหรือไม่และจะลองใช้ต่อ?')) {
+      return;
+    }
+  }
+  localStorage.setItem('zarnsui_address', addr);
+  appendStatus('Address saved: ' + addr);
+  alert('Address saved. Open Game page to load NFTs and play.');
+});
+
+// optional quick check to show if already set
+const saved = localStorage.getItem('zarnsui_address');
+if(saved) appendStatus('Address in storage: ' + saved);
+</script>
 </body>
 </html>
-<a href="game.html">
-  <button style="padding:12px 24px;background:#00c6ff;color:#fff;border:none;border-radius:10px;cursor:pointer;">
-    🎮 Play ZARNSUI Game
-  </button>
-</a>
