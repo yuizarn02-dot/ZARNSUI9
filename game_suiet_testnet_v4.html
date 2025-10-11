@@ -70,17 +70,23 @@ teamBEl.innerHTML='<h4>Team B</h4>'+teamB.map(u=>`<div class=unit>${u.name} HP:$
 render();
 
 async function connectWallet(){
- const w=window;
  try{
-   if(!w.suiet && !w.sui){alert("No wallet found. Open Suiet extension.");return;}
-   const res=w.suiet?await w.suiet.connect():await w.sui.request({method:"sui_requestAccounts"});
-   const addr=res.address||res[0];
-   playerAddress=addr;
-   addrInput.value=addr;
-   statusEl.innerHTML=`Wallet: <b>${addr}</b>`;
-   localStorage.setItem("zarn_addr",addr);
-   log("Connected: "+addr);
- }catch(e){log("Connect error "+e);}
+   if(window.suiet){
+      const res = await window.suiet.connect();
+      playerAddress = res.address;
+      addrInput.value = res.address;
+      statusEl.innerHTML=`Wallet: <b>${res.address}</b>`;
+      log("✅ Connected via Suiet Wallet: "+res.address);
+   } else if(window.sui){
+      const res = await window.sui.request({method:"sui_requestAccounts"});
+      playerAddress = res[0];
+      addrInput.value = res[0];
+      statusEl.innerHTML=`Wallet: <b>${res[0]}</b>`;
+      log("✅ Connected via SUI Wallet: "+res[0]);
+   } else {
+      alert("No SUI wallet found. Please install Suiet or Sui Wallet.");
+   }
+ }catch(e){log("❌ Connect error: "+e.message);}
 }
 
 async function loadAddress(){
@@ -93,14 +99,16 @@ async function loadAddress(){
 
 async function startBattle(){
  if(!playerAddress)return alert("Please connect wallet");
- log("Battle start!");
- teamA.forEach(u=>u.hp=u.hp); teamB.forEach(u=>u.hp=u.hp);
+ log("⚔️ Battle start!");
  while(teamA.some(u=>u.alive)&&teamB.some(u=>u.alive)){
-   const a=teamA.find(u=>u.alive); const b=teamB.find(u=>u.alive);
-   b.hp-=a.atk; if(b.hp<=0){b.alive=false;b.hp=0;log(`${a.name} defeated ${b.name}`);}
+   const a=teamA.find(u=>u.alive);
+   const b=teamB.find(u=>u.alive);
+   b.hp-=a.atk;
+   if(b.hp<=0){b.alive=false;b.hp=0;log(`${a.name} defeated ${b.name}`);}
    if(teamB.every(u=>!u.alive))break;
-   a.hp-=b.atk; if(a.hp<=0){a.alive=false;a.hp=0;log(`${b.name} defeated ${a.name}`);}
-   render(); await new Promise(r=>setTimeout(r,400));
+   a.hp-=b.atk;
+   if(a.hp<=0){a.alive=false;a.hp=0;log(`${b.name} defeated ${a.name}`);}
+   render();await new Promise(r=>setTimeout(r,300));
  }
  const win=teamA.some(u=>u.alive)?"Player":"AI";
  log("🏆 Winner: "+win);
@@ -113,22 +121,34 @@ async function claimReward(){
  if(!playerAddress){alert("Connect wallet first!");return;}
  log("Preparing reward transaction...");
  try{
-   const tx={
-     kind:"moveCall",
-     data:{
-       packageObjectId:"0x2",
-       module:"coin",
-       function:"mint_and_transfer",
-       typeArguments:["0x2::sui::SUI"],
-       arguments:[playerAddress,1000000],
-       gasBudget:10000
+   const tx = {
+     kind: "moveCall",
+     data: {
+       packageObjectId: "0x2",
+       module: "coin",
+       function: "mint_and_transfer",
+       typeArguments: ["0x2::sui::SUI"],
+       arguments: [playerAddress, 1000000],
+       gasBudget: 10000
      }
    };
-   const res=await window.sui.signAndExecuteTransaction({transaction:tx});
-   log("✅ Reward sent! Tx: "+res.digest);
-   log(`<a href="https://suiexplorer.com/txblock/${res.digest}?network=testnet" target="_blank">View on Explorer</a>`);
+
+   if (window.suiet) {
+     const res = await window.suiet.signAndExecuteTransactionBlock({
+       transactionBlock: tx,
+       options: { showEffects: true }
+     });
+     log("✅ Reward sent! Tx: "+res.digest);
+     log(`<a href="https://suiexplorer.com/txblock/${res.digest}?network=testnet" target="_blank">View on Explorer</a>`);
+   } else if (window.sui) {
+     const res = await window.sui.request({ method: "sui_signAndExecuteTransactionBlock", params: [tx] });
+     log("✅ Reward sent via SUI Wallet: "+res.digest);
+   } else {
+     alert("Wallet not connected");
+   }
+
    claimBtn.style.display="none";
- }catch(e){log("❌ Reward error: "+e);}
+ }catch(e){log("❌ Reward error: "+e.message);}
 }
 
 connectBtn.onclick=connectWallet;
@@ -137,5 +157,3 @@ startBtn.onclick=startBattle;
 resetBtn.onclick=reset;
 claimBtn.onclick=claimReward;
 </script>
-</body>
-</html>
