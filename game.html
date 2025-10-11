@@ -22,7 +22,7 @@
 <body>
   <div class="wrap">
     <header>
-      <h2>🪙 ZARNSUI Arena — AI Auto Battle (devnet)</h2>
+      <h2>🪙 ZARNSUI Arena — AI Auto Battle (testnet)</h2>
       <div>
         <span id="walletAddr">Wallet: Not connected</span>
       </div>
@@ -97,7 +97,7 @@ function unitCard(u){
   return d;
 }
 
-/* fetch owned objects (NFTs) by address on devnet */
+/* fetch owned objects (NFTs) by address on testnet */
 async function fetchNFTsByAddress(address){
   appendLog('Fetching owned objects for ' + address);
   const res = await provider.getOwnedObjects({ owner: address, options: { showDisplay: true, showType: true, showContent:true }});
@@ -211,7 +211,7 @@ resetBtn.addEventListener('click', ()=>{ localStorage.removeItem('zarnsui_addres
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>ZARNSUI Mobile Simple — AI Auto Battle (SUI Devnet)</title>
+<title>ZARNSUI Mobile Simple — AI Auto Battle (SUI testnet)</title>
 <style>
   body{margin:0;background:#041026;color:#eaf6ff;font-family:Inter,Arial,Helvetica,sans-serif}
   .wrap{max-width:900px;margin:20px auto;padding:16px}
@@ -227,7 +227,7 @@ resetBtn.addEventListener('click', ()=>{ localStorage.removeItem('zarnsui_addres
 </head>
 <body>
   <div class="wrap">
-    <h2>🪙 ZARNSUI Mobile — AI Auto Battle (SUI Devnet)</h2>
+    <h2>🪙 ZARNSUI Mobile — AI Auto Battle (SUI testnet)</h2>
     <div class="card">
       <label>วางที่อยู่กระเป๋า (Sui Address):</label>
       <input id="addrInput" placeholder="ตัวอย่าง: 0x8e64b5..." />
