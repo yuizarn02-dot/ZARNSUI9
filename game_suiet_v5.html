@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v5 — Testnet (Suiet auto-connect)</title>
+<style>
+  :root{--bg:#071026;--card:#0e1b2a;--muted:#9fb0c3;--accent:#14c7d0}
+  body{font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#041224 0,#071026 100%);color:#e6f0f6;margin:0;padding:28px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  h1{margin:0;font-size:20px}
+  .controls{display:flex;gap:8px}
+  button{background:var(--accent);border:none;color:#04293a;padding:8px 12px;border-radius:8px;cursor:pointer}
+  button.secondary{background:#2d3f50;color:#dff6f8}
+  .card{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35);margin-bottom:16px}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .unit{padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+  .log{height:170px;overflow:auto;background:#05101a;padding:10px;border-radius:8px;color:var(--muted);font-size:13px}
+  .status{font-weight:700}
+  .topline{display:flex;gap:12px;align-items:center}
+  .addr{font-family:monospace;background:#071826;padding:6px 8px;border-radius:6px}
+  .note{font-size:12px;color:#8aa7b9}
+  footer{margin-top:18px;color:#7f98a6;font-size:12px}
+  @media(max-width:700px){.teams{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🎮 ZARNSUI v5 — Testnet (Suiet / Sui auto-detect)</h1>
+      <div class="topline">
+        <div id="network" class="note">Network: <b id="netLabel">devnet/testnet</b></div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+        <div>
+          <div class="status">Wallet: <span id="walletState">Not connected</span></div>
+          <div class="note">Tip: ใช้ Chrome + เปิด Suiet extension → กด Allow เมื่อมี Popup</div>
+        </div>
+
+        <div class="controls">
+          <button id="connectBtn">Connect Wallet</button>
+          <button id="disconnectBtn" class="secondary">Disconnect</button>
+          <button id="loadBtn" class="secondary">Load (by addr)</button>
+          <button id="startBtn">Start Battle</button>
+          <button id="claimBtn" style="background:#ffb74d">Claim Reward</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input id="addrInput" placeholder="Paste address (0x...)" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:#041823;color:#dff6f8;font-family:monospace" />
+        <div class="addr" id="shortAddr">—</div>
+      </div>
+    </div>
+
+    <div class="card teams">
+      <div>
+        <h3>AI Team A (Player)</h3>
+        <div id="teamA"></div>
+      </div>
+      <div>
+        <h3>AI Team B (Opponent)</h3>
+        <div id="teamB"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Console Log</h3>
+      <div id="log" class="log"></div>
+    </div>
+
+    <footer>
+      © ZARNSUI — v5 • Testnet • Built for SUI / Suiet | If wallet popup does not appear: allow extension site access & refresh.
+    </footer>
+  </div>
+
+<script>
+/*
+  ZARNSUI v5
+  - auto-detect Suiet (window.suiet) or generic window.sui
+  - connect flow: try auto -> fallback to paste address + Load
+  - pure client-side battle simulation
+  - Claim Reward will attempt signAndExecuteTransactionBlock if available (Suiet)
+*/
+
+const connectBtn = document.getElementById('connectBtn');
+const disconnectBtn = document.getElementById('disconnectBtn');
+const loadBtn = document.getElementById('loadBtn');
+const startBtn = document.getElementById('startBtn');
+const claimBtn = document.getElementById('claimBtn');
+const addrInput = document.getElementById('addrInput');
+const walletState = document.getElementById('walletState');
+const shortAddr = document.getElementById('shortAddr');
+const teamAEl = document.getElementById('teamA');
+const teamBEl = document.getElementById('teamB');
+const logEl = document.getElementById('log');
+const netLabel = document.getElementById('netLabel');
+
+let playerAddress = null;
+let providerMode = null; // "suiet" | "sui" | null
+
+// Demo units
+const defaultTeamA = [
+  {name:'Alpha Guard',hp:120,atk:26,spd:22},
+  {name:'Pulse Rider',hp:92,atk:34,spd:30},
+  {name:'Synth Mage',hp:70,atk:44,spd:40},
+];
+const defaultTeamB = [
+  {name:'Corruptor',hp:130,atk:22,spd:18},
+  {name:'Drone',hp:80,atk:36,spd:28},
+  {name:'Hivemind',hp:60,atk:48,spd:35},
+];
+
+function appendLog(txt){
+  const t = new Date().toLocaleTimeString();
+  logEl.innerHTML = `<div>[${t}] ${txt}</div>` + logEl.innerHTML;
+}
+function short(a){ return a? (a.slice(0,8)+'...'+a.slice(-6)) : '—' }
+function renderTeams(A,B){
+  teamAEl.innerHTML = ''; teamBEl.innerHTML = '';
+  A.forEach(u=>{
+    const d=document.createElement('div');d.className='unit';
+    d.innerHTML=`<div style="font-weight:700">${u.name}</div><div class="note">HP:${u.hp} • ATK:${u.atk} • SPD:${u.spd}</div>`;
+    teamAEl.appendChild(d);
+  });
+  B.forEach(u=>{
+    const d=document.createElement('div');d.className='unit';
+    d.innerHTML=`<div style="font-weight:700">${u.name}</div><div class="note">HP:${u.hp} • ATK:${u.atk} • SPD:${u.spd}</div>`;
+    teamBEl.appendChild(d);
+  });
+}
+
+// battle engine (very simple)
+function runBattle(A,B){
+  appendLog('Battle start!');
+  // deep clone
+  const a=A.map(x=>Object.assign({},x));
+  const b=B.map(x=>Object.assign({},x));
+  // loop simple round: each picks a random opponent and attacks until one side dead
+  let round=0;
+  while(a.some(u=>u.hp>0) && b.some(u=>u.hp>0) && round<200){
+    round++;
+    // A attacks
+    a.filter(u=>u.hp>0).forEach(att=>{
+      const targets=b.filter(t=>t.hp>0);
+      if(!targets.length) return;
+      const t=targets[Math.floor(Math.random()*targets.length)];
+      t.hp -= Math.max(1, Math.floor(att.atk * (0.8 + Math.random()*0.8)));
+      appendLog(`${att.name} hits ${t.name} -> ${Math.max(0,t.hp)} HP`);
+    });
+    // B attacks
+    b.filter(u=>u.hp>0).forEach(att=>{
+      const targets=a.filter(t=>t.hp>0);
+      if(!targets.length) return;
+      const t=targets[Math.floor(Math.random()*targets.length)];
+      t.hp -= Math.max(1, Math.floor(att.atk * (0.8 + Math.random()*0.8)));
+      appendLog(`${att.name} hits ${t.name} -> ${Math.max(0,t.hp)} HP`);
+    });
+  }
+  const aAlive = a.filter(u=>u.hp>0).length;
+  const bAlive = b.filter(u=>u.hp>0).length;
+  const winner = aAlive> bAlive ? 'Player' : (bAlive> aAlive ? 'Opponent' : 'Draw');
+  appendLog(`🏆 Winner: ${winner}`);
+  return winner;
+}
+
+/* ---------- WALLET LOGIC ---------- */
+
+function updateUIConnected(){
+  walletState.innerText = playerAddress ? short(playerAddress) : 'Not connected';
+  shortAddr.innerText = playerAddress ? playerAddress : '—';
+}
+
+async function tryAutoDetect(){
+  // auto detect polling (wallet extension may inject after page load)
+  let tries=0;
+  return new Promise((resolve)=>{
+    const timer = setInterval(()=>{
+      tries++;
+      if(typeof window.suiet !== 'undefined'){
+        providerMode='suiet';
+        appendLog('Detected Suiet wallet (window.suiet).');
+        clearInterval(timer);
+        resolve(true);
+      } else if(typeof window.sui !== 'undefined'){
+        providerMode='sui';
+        appendLog('Detected generic Sui wallet (window.sui).');
+        clearInterval(timer);
+        resolve(true);
+      } else if(tries>8){ // ~8 seconds
+        clearInterval(timer);
+        appendLog('Auto-detect finished (no wallet found).');
+        resolve(false);
+      }
+    },700);
+  });
+}
+
+async function connectWallet(){
+  try {
+    // If provider not yet detected, try to detect quickly
+    if(!providerMode){
+      await tryAutoDetect();
+    }
+    if(providerMode === 'suiet' && window.suiet){
+      appendLog('Requesting Suiet connect...');
+      const res = await window.suiet.connect(); // will open popup
+      if(res && res.address){
+        playerAddress = res.address;
+        appendLog('✅ Connected (Suiet): ' + playerAddress);
+        updateUIConnected();
+        return true;
+      }
+    } else if(providerMode === 'sui' && window.sui){
+      appendLog('Requesting Sui connector...');
+      // generic request for accounts
+      const res = await window.sui.request({ method: 'sui_requestAccounts' });
+      if(Array.isArray(res) && res[0]){
+        playerAddress = res[0];
+        appendLog('✅ Connected (Sui): ' + playerAddress);
+        updateUIConnected();
+        return true;
+      }
+    } else {
+      alert('No SUI wallet found. Please install Suiet or Sui Wallet (Chrome recommended).');
+      appendLog('No wallet found when connecting.');
+      return false;
+    }
+  } catch(err){
+    appendLog('Connect error: ' + (err?.message||err));
+    console.error(err);
+    return false;
+  }
+}
+
+async function disconnectWallet(){
+  try{
+    if(providerMode === 'suiet' && window.suiet && window.suiet.disconnect){
+      await window.suiet.disconnect();
+    }
+  }catch(e){}
+  playerAddress = null;
+  updateUIConnected();
+  appendLog('Disconnected');
+}
+
+async function loadFromAddress(){
+  const a = addrInput.value.trim();
+  if(!a || !/^0x/i.test(a)){
+    alert('Please paste a valid address (0x...)');
+    return;
+  }
+  playerAddress = a;
+  updateUIConnected();
+  appendLog('Loaded address: ' + a);
+}
+
+/* ---------- Attach handlers ---------- */
+
+connectBtn.addEventListener('click', async ()=> {
+  const ok = await connectWallet();
+  if(ok) appendLog('Connect flow finished.');
+});
+disconnectBtn.addEventListener('click', async ()=> {
+  await disconnectWallet();
+});
+loadBtn.addEventListener('click', async ()=> {
+  await loadFromAddress();
+});
+startBtn.addEventListener('click', async ()=> {
+  if(!playerAddress){
+    appendLog('Start blocked: no wallet/address loaded.');
+    alert('Please connect wallet or paste address first.');
+    return;
+  }
+  renderTeams(defaultTeamA, defaultTeamB);
+  const result = runBattle(defaultTeamA, defaultTeamB);
+  appendLog('Battle finished: ' + result);
+});
+
+// Claim Reward: demo — if Suiet supports signAndExecuteTransactionBlock, call it (demo)
+claimBtn.addEventListener('click', async ()=>{
+  if(!playerAddress){
+    alert('Please connect/paste address to claim.');
+    return;
+  }
+  appendLog('Preparing reward transaction...');
+  try {
+    if(providerMode === 'suiet' && window.suiet && window.suiet.signAndExecuteTransaction){
+      // Suiet older API might be signAndExecuteTransactionBlock / signAndExecuteTransaction
+      // We'll try both with safe guards. Demo: simple fake tx block placeholder
+      if(window.suiet.signAndExecuteTransaction){
+        appendLog('Using suiet.signAndExecuteTransaction (demo) ...');
+        // WARNING: this is placeholder — real implementation needs proper transactionBuilder data
+        const res = await window.suiet.signAndExecuteTransaction({ /* placeholder */ });
+        appendLog('Reward tx sent (demo): ' + JSON.stringify(res).slice(0,200));
+      } else if(window.suiet.signAndExecuteTransactionBlock){
+        appendLog('Using suiet.signAndExecuteTransactionBlock (demo) ...');
+        const res = await window.suiet.signAndExecuteTransactionBlock({ /* placeholder */});
+        appendLog('Reward tx sent (demo): ' + JSON.stringify(res).slice(0,200));
+      } else {
+        appendLog('Suiet present but sign function not available (version mismatch).');
+        alert('Suiet found but sign API missing. Update Suiet extension or try another wallet.');
+      }
+    } else {
+      appendLog('No suiet provider to sign transaction. Please use Suiet for on-chain rewards.');
+      alert('Claim requires Suiet extension (demo).');
+    }
+  } catch(err){
+    appendLog('Reward error: ' + (err?.message||err));
+    console.error(err);
+  }
+});
+
+/* ---------- On load ---------- */
+
+(async function init(){
+  appendLog('ZARNSUI v5 loaded. Trying auto-detect wallet...');
+  const detected = await tryAutoDetect();
+  if(detected){
+    appendLog('Wallet detected. You can press Connect.');
+  } else {
+    appendLog('No wallet auto-detected. Please install/enable Suiet and allow site access, or paste your address.');
+  }
+  renderTeams(defaultTeamA, defaultTeamB);
+  updateUIConnected();
+})();
+</script>
+</body>
+</html>
