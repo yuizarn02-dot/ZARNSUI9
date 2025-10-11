@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ZARNSUI — Testnet v4 (Reward System)</title>
+<style>
+:root{--bg:#071226;--card:#0b2333;--accent:#00c0ff;--muted:#9fb0c6}
+body{margin:0;background:linear-gradient(180deg,#031426,#071226);color:#e8f7ff;font-family:Inter,Segoe UI,Arial;min-height:100vh}
+.wrap{max-width:980px;margin:20px auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center}
+.card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.4);margin-top:12px}
+button{border:none;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+.btn-accent{background:var(--accent);color:#04202b}
+.btn-success{background:#22c55e;color:white}
+.btn-danger{background:#ff5a66;color:white}
+input{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:transparent;color:inherit}
+.log{background:#02141b;padding:10px;border-radius:8px;color:var(--muted);height:180px;overflow:auto;margin-top:12px}
+.unit{background:#071827;padding:8px;border-radius:8px;margin:6px 0}
+footer{margin-top:18px;color:#6f8aa0;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h2>🪙 ZARNSUI — Testnet v4</h2><div>Network: <b>Testnet</b></div></header>
+
+<div class="card">
+  <button id="connectBtn" class="btn-accent">🔌 Connect Wallet</button>
+  <input id="addrInput" placeholder="Paste address (0x...)" style="min-width:260px"/>
+  <button id="loadBtn" class="btn-accent">📥 Load</button>
+  <button id="startBtn" class="btn-success">▶ Start Battle</button>
+  <button id="resetBtn" class="btn-danger">⟲ Reset</button>
+  <button id="claimBtn" style="background:#facc15;color:black;display:none;">💰 Claim Reward</button>
+  <div id="status" style="margin-top:8px">Wallet: <b>Not connected</b></div>
+</div>
+
+<div class="card">
+  <h3>AI Arena</h3>
+  <div id="teamA"></div>
+  <div id="teamB"></div>
+  <div class="log" id="log">Ready.</div>
+</div>
+
+<footer>© ZARNSUI v4 — Reward on-chain system</footer>
+</div>
+
+<script type="module">
+import { JsonRpcProvider } from "./sui.js";
+const provider = new JsonRpcProvider({ url: "https://fullnode.testnet.sui.io:443" });
+
+const connectBtn=document.getElementById('connectBtn');
+const addrInput=document.getElementById('addrInput');
+const loadBtn=document.getElementById('loadBtn');
+const startBtn=document.getElementById('startBtn');
+const resetBtn=document.getElementById('resetBtn');
+const claimBtn=document.getElementById('claimBtn');
+const logEl=document.getElementById('log');
+const statusEl=document.getElementById('status');
+const teamAEl=document.getElementById('teamA');
+const teamBEl=document.getElementById('teamB');
+
+function log(t){logEl.innerHTML=`<div>[${new Date().toLocaleTimeString()}] ${t}</div>`+logEl.innerHTML;}
+function makeUnit(n,h,a,s){return{id:Math.random().toString(36).slice(2),name:n,hp:h,atk:a,spd:s,alive:true};}
+let teamA=[makeUnit("Alpha Guard",120,26,22),makeUnit("Pulse Rider",92,34,30),makeUnit("Synth Mage",70,44,40)];
+let teamB=[makeUnit("Corruptor",130,22,18),makeUnit("Drone",80,36,28),makeUnit("Hivemind",60,48,35)];
+let playerAddress=null;
+
+function render(){teamAEl.innerHTML='<h4>Team A</h4>'+teamA.map(u=>`<div class=unit>${u.name} HP:${u.hp}</div>`).join('');
+teamBEl.innerHTML='<h4>Team B</h4>'+teamB.map(u=>`<div class=unit>${u.name} HP:${u.hp}</div>`).join('');}
+render();
+
+async function connectWallet(){
+ const w=window;
+ try{
+   if(!w.suiet && !w.sui){alert("No wallet found. Open Suiet extension.");return;}
+   const res=w.suiet?await w.suiet.connect():await w.sui.request({method:"sui_requestAccounts"});
+   const addr=res.address||res[0];
+   playerAddress=addr;
+   addrInput.value=addr;
+   statusEl.innerHTML=`Wallet: <b>${addr}</b>`;
+   localStorage.setItem("zarn_addr",addr);
+   log("Connected: "+addr);
+ }catch(e){log("Connect error "+e);}
+}
+
+async function loadAddress(){
+ const a=addrInput.value.trim();
+ if(!a.startsWith("0x"))return alert("Invalid address");
+ playerAddress=a;
+ statusEl.innerHTML=`Wallet: <b>${a}</b>`;
+ log("Loaded address: "+a);
+}
+
+async function startBattle(){
+ if(!playerAddress)return alert("Please connect wallet");
+ log("Battle start!");
+ teamA.forEach(u=>u.hp=u.hp); teamB.forEach(u=>u.hp=u.hp);
+ while(teamA.some(u=>u.alive)&&teamB.some(u=>u.alive)){
+   const a=teamA.find(u=>u.alive); const b=teamB.find(u=>u.alive);
+   b.hp-=a.atk; if(b.hp<=0){b.alive=false;b.hp=0;log(`${a.name} defeated ${b.name}`);}
+   if(teamB.every(u=>!u.alive))break;
+   a.hp-=b.atk; if(a.hp<=0){a.alive=false;a.hp=0;log(`${b.name} defeated ${a.name}`);}
+   render(); await new Promise(r=>setTimeout(r,400));
+ }
+ const win=teamA.some(u=>u.alive)?"Player":"AI";
+ log("🏆 Winner: "+win);
+ if(win==="Player"){claimBtn.style.display="inline-block";}
+}
+
+function reset(){location.reload();}
+
+async function claimReward(){
+ if(!playerAddress){alert("Connect wallet first!");return;}
+ log("Preparing reward transaction...");
+ try{
+   const tx={
+     kind:"moveCall",
+     data:{
+       packageObjectId:"0x2",
+       module:"coin",
+       function:"mint_and_transfer",
+       typeArguments:["0x2::sui::SUI"],
+       arguments:[playerAddress,1000000],
+       gasBudget:10000
+     }
+   };
+   const res=await window.sui.signAndExecuteTransaction({transaction:tx});
+   log("✅ Reward sent! Tx: "+res.digest);
+   log(`<a href="https://suiexplorer.com/txblock/${res.digest}?network=testnet" target="_blank">View on Explorer</a>`);
+   claimBtn.style.display="none";
+ }catch(e){log("❌ Reward error: "+e);}
+}
+
+connectBtn.onclick=connectWallet;
+loadBtn.onclick=loadAddress;
+startBtn.onclick=startBattle;
+resetBtn.onclick=reset;
+claimBtn.onclick=claimReward;
+</script>
+</body>
+</html>
