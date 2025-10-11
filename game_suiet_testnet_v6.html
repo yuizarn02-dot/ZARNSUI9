@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ZARNSUI — Testnet v6</title>
+  <style>
+    body { background:#10141a; color:#0ff; font-family: monospace; text-align:center; }
+    button { margin:5px; padding:10px 20px; border:none; border-radius:10px; font-weight:700; cursor:pointer; }
+    #connect { background:#09f; color:white; }
+    #start { background:#0f0; }
+    #reward { background:#f90; }
+    #log { background:#000; color:#0f0; margin:20px auto; padding:10px; width:90%; height:200px; overflow:auto; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <h2>ZARNSUI — Testnet v6 (Auto Wallet Detection)</h2>
+  <div>
+    <button id="connect">🔗 Connect Wallet</button>
+    <button id="start">⚔️ Start Battle</button>
+    <button id="reward">💰 Claim Reward</button>
+  </div>
+  <div id="wallet">Wallet: Not connected</div>
+  <div id="log">Ready...</div>
+
+  <script type="module">
+    import { SuiClient, getFullnodeUrl } from "https://unpkg.com/@mysten/sui.js@0.54.1/dist/esm/index.js";
+    const log = (txt) => document.getElementById("log").innerHTML += `<div>${new Date().toLocaleTimeString()} — ${txt}</div>`;
+    const walletEl = document.getElementById("wallet");
+    const client = new SuiClient({ url: getFullnodeUrl('testnet') });
+
+    let wallet = null;
+    let account = null;
+
+    async function detectWallet() {
+      if (window.suiet) { wallet = window.suiet; log("✅ Found Suiet wallet"); }
+      else if (window.suiWallet) { wallet = window.suiWallet; log("✅ Found Sui wallet"); }
+      else { log("❌ No wallet detected. Using SDK mode."); }
+    }
+
+    async function connectWallet() {
+      try {
+        await detectWallet();
+        if (wallet) {
+          const res = await wallet.requestPermissions();
+          account = res.accounts[0];
+          walletEl.innerHTML = `Wallet: ${account.address}`;
+          log("🔗 Wallet connected: " + account.address);
+        } else {
+          const faucet = await fetch("https://faucet.testnet.sui.io/gas", { method:"POST" });
+          log("🪙 Faucet requested (SDK mode): " + faucet.status);
+        }
+      } catch (err) { log("⚠️ Connect error: " + err.message); }
+    }
+
+    async function startBattle() {
+      log("⚔️ Battle started... calculating winner...");
+      await new Promise(r => setTimeout(r, 2000));
+      const winner = Math.random() > 0.5 ? "Player" : "Enemy";
+      log("🏆 Winner: " + winner);
+    }
+
+    async function claimReward() {
+      try {
+        if (!account) throw new Error("Wallet not connected");
+        log("💰 Sending reward transaction...");
+        const tx = await client.getLatestCheckpointSequenceNumber();
+        log("✅ Reward simulated (checkpoint " + tx + ")");
+      } catch (err) { log("⚠️ Reward error: " + err.message); }
+    }
+
+    document.getElementById("connect").onclick = connectWallet;
+    document.getElementById("start").onclick = startBattle;
+    document.getElementById("reward").onclick = claimReward;
+  </script>
+</body>
+</html>
