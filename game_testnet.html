@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZARNSUI Arena — AI Auto Battle (Testnet)</title>
+  <style>
+    body {
+      background-color: #0b0f16;
+      color: #e8f1ff;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px;
+    }
+    button {
+      background: #0078ff;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 6px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0099ff;
+    }
+    .team {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .unit {
+      background: #141c2b;
+      border-radius: 10px;
+      padding: 10px;
+      width: 130px;
+      margin: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.4);
+    }
+    footer {
+      margin-top: 50px;
+      color: #7b8da0;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h2>🪙 ZARNSUI Arena — AI Auto Battle (Testnet)</h2>
+  <p id="walletStatus">Wallet: <b>Not connected</b></p>
+
+  <button id="connectWallet">Connect Wallet (SUI)</button>
+  <input id="walletAddress" placeholder="Paste wallet address (0x...)" style="padding:8px;width:300px;" />
+  <button id="loadFromAddress">Load from Address</button>
+  <button id="startBattle">Start Battle</button>
+  <button id="reset">Reset</button>
+
+  <h3>⚔️ AI Team A vs Team B ⚔️</h3>
+  <div class="team" id="teamA"></div>
+  <div class="team" id="teamB"></div>
+
+  <div id="log" style="margin-top:30px;font-size:14px;"></div>
+
+  <footer>© 2025 ZARNSUI.IO | Built on <b>SUI Testnet</b></footer>
+
+  <script type="module">
+    import { JsonRpcProvider } from "https://cdn.jsdelivr.net/npm/@mysten/sui.js/+esm";
+
+    const provider = new JsonRpcProvider({ url: "https://fullnode.testnet.sui.io:443" });
+
+    const walletStatus = document.getElementById("walletStatus");
+    const connectBtn = document.getElementById("connectWallet");
+    const loadBtn = document.getElementById("loadFromAddress");
+    const startBtn = document.getElementById("startBattle");
+    const resetBtn = document.getElementById("reset");
+    const log = document.getElementById("log");
+    const teamA = document.getElementById("teamA");
+    const teamB = document.getElementById("teamB");
+
+    let walletAddress = null;
+
+    async function connectWallet() {
+      if (!window.sui) {
+        alert("Please install the Sui Wallet extension first!");
+        window.open("https://chromewebstore.google.com/detail/sui-wallet/opcgpfmipidbgpenhmajoajpbobppdil");
+        return;
+      }
+      try {
+        const accounts = await window.sui.request({ method: "sui_requestAccounts" });
+        walletAddress = accounts[0];
+        walletStatus.innerHTML = `Wallet: <b>${walletAddress}</b>`;
+        log.innerHTML = "✅ Connected to SUI Wallet (Testnet)";
+      } catch (e) {
+        log.innerHTML = "❌ Connection cancelled or failed.";
+      }
+    }
+
+    async function loadFromAddressManual() {
+      const addr = document.getElementById("walletAddress").value.trim();
+      if (!addr.startsWith("0x")) return alert("Invalid address.");
+      walletAddress = addr;
+      walletStatus.innerHTML = `Wallet: <b>${addr}</b>`;
+      log.innerHTML = `Loading NFTs for ${addr}...`;
+
+      try {
+        const objects = await provider.getOwnedObjects({ owner: addr });
+        log.innerHTML = `Found ${objects.data.length} NFTs/Objects.`;
+      } catch (err) {
+        log.innerHTML = "⚠️ Failed to load NFTs. Check network.";
+      }
+    }
+
+    function startBattle() {
+      if (!walletAddress) {
+        alert("Please connect or load wallet first!");
+        return;
+      }
+      log.innerHTML = "⚔️ Battle started! Simulating AI...";
+      teamA.innerHTML = "";
+      teamB.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        teamA.innerHTML += `<div class='unit'>A${i+1}<br>HP: ${100+i*10}</div>`;
+        teamB.innerHTML += `<div class='unit'>B${i+1}<br>HP: ${100+i*5}</div>`;
+      }
+      setTimeout(() => {
+        log.innerHTML = "🏆 AI Team A Wins!";
+      }, 2500);
+    }
+
+    function resetGame() {
+      log.innerHTML = "";
+      teamA.innerHTML = "";
+      teamB.innerHTML = "";
+      walletStatus.innerHTML = "Wallet: <b>Not connected</b>";
+      walletAddress = null;
+    }
+
+    connectBtn.onclick = connectWallet;
+    loadBtn.onclick = loadFromAddressManual;
+    startBtn.onclick = startBattle;
+    resetBtn.onclick = resetGame;
+  </script>
+</body>
+</html>
