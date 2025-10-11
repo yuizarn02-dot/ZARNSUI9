@@ -56,7 +56,7 @@
 
 <script type="module">
 import { JsonRpcProvider } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
-const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
+const provider = new JsonRpcProvider({ url: 'https://fullnode.testnet.sui.io:443' });
 
 /* UI refs */
 const walletAddrEl = document.getElementById('walletAddr');
@@ -259,7 +259,7 @@ resetBtn.addEventListener('click', ()=>{ localStorage.removeItem('zarnsui_addres
 
 <script type="module">
 import { JsonRpcProvider } from 'https://cdn.jsdelivr.net/npm/@mysten/sui.js@0.52.1/dist/sui.esm.min.js';
-const provider = new JsonRpcProvider({ url: 'https://fullnode.devnet.sui.io:443' });
+const provider = new JsonRpcProvider({ url: 'https://fullnode.testnet.sui.io:443' });
 
 const addrInput = document.getElementById('addrInput');
 const loadBtn = document.getElementById('loadBtn');
