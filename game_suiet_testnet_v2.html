@@ -87,7 +87,7 @@ async function connectWallet() {
       return;
     }
 
-    walletDisplay.textContent = Connected: ${address};
+    walletDisplay.textContent = `Connected: ${address}`;
     console.log("✅ Wallet connected:", address);
 
     // ✅ ตรวจสอบ network
@@ -106,3 +106,4 @@ disconnectBtn.addEventListener('click', () => {
   console.log("🔌 Wallet disconnected.");
 });
 </script>
+
