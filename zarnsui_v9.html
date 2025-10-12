@@ -245,7 +245,7 @@ function createRandomEnemy(){
 function renderPlayer(){
   document.getElementById('aiName').textContent = playerAI?playerAI.name:'—';
   document.getElementById('aiLvl').textContent = playerAI?('LV '+playerAI.level):'';
-  document.getElementById('hpVal').textContent = playerAI?(`${playerAI.hp} / ${playerAI.hpMax}`:'0 / 0');
+  document.getElementById('hpVal').textContent = playerAI?(`${playerAI.hp} / ${playerAI.hpMax}`:'0 / 0')
   document.getElementById('atkVal').textContent = playerAI?playerAI.atk:'0';
   document.getElementById('spdVal').textContent = playerAI?playerAI.spd:'0';
   const perc = playerAI?Math.round((playerAI.energy/100)*100):0;
