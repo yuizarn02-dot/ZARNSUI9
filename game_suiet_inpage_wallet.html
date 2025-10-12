@@ -1,0 +1,227 @@
+<!doctype html>
+
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZARNSUI — In‑Page Wallet (Prototype)</title>
+  <style>
+    :root{--bg:#071226;--card:#0f2433;--accent:#22c1c3;--muted:#9fb0bd;--danger:#ff6b6b}
+    body{font-family:Inter,system-ui,Arial; background:linear-gradient(180deg,#06121a 0,#071b2a 100%);color:#e6f0f3;margin:0;padding:22px}
+    .wrap{max-width:980px;margin:0 auto}
+    h1{margin:0 0 16px;font-size:20px}
+    .row{display:flex;gap:12px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+    .col{flex:1}
+    input,button,textarea{font-size:14px;padding:8px;border-radius:8px;border:0;outline:0}
+    button{cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+    .wallet-info{display:flex;align-items:center;gap:10px}
+    .addr{background:#061a23;padding:6px;border-radius:6px;font-family:monospace}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    .log{height:180px;overflow:auto;background:#031019;padding:10px;border-radius:8px;color:#bfe6e2;font-family:monospace}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),#39d6b9);color:#062428;border-radius:8px}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.06);color:var(--muted)}
+    .danger{background:var(--danger);color:#fff}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>ZARNSUI — In‑Page Wallet (Prototype)</h1>
+    <div class="row">
+      <div class="card col">
+        <h3>Wallet (in-browser)</h3>
+        <div class="muted small">สร้างหรือนำเข้า keypair เก็บที่เครื่องใน localStorage (ไม่ส่งออกไหนโดยอัตโนมัติ)</div>
+        <div style="margin-top:12px" class="wallet-info">
+          <div>
+            <div class="small">Address</div>
+            <div id="addr" class="addr">Not created</div>
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div class="small">Network</div>
+            <div id="net" class="muted">Local (game mode)</div>
+          </div>
+        </div><div style="margin-top:12px">
+      <button id="createBtn" class="btn-primary">สร้าง Wallet ใหม่</button>
+      <button id="importBtn" class="btn-ghost">นำเข้า (Private key hex)</button>
+    </div>
+
+    <div style="margin-top:10px">
+      <textarea id="importInput" placeholder="วาง private key hex แล้วกด Import" style="width:100%;display:none"></textarea>
+      <div class="controls">
+        <button id="exportBtn" class="btn-ghost">Export Private Key</button>
+        <button id="clearBtn" class="danger">ลบ Wallet (local)</button>
+      </div>
+    </div>
+
+    <hr style="border-color:#07262f;margin:14px 0">
+
+    <div>
+      <h3>Game controls</h3>
+      <div class="muted small">เกมจะใช้ข้อมูลทีมจาก wallet (NFT) ถ้าไม่มีจะใช้ทีมตัวอย่าง</div>
+      <div style="margin-top:8px" class="controls">
+        <button id="startGame" class="btn-primary">Start Battle</button>
+        <button id="resetGame" class="btn-ghost">Reset</button>
+        <button id="claimLocal" class="btn-ghost">Claim Reward (local)</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card col">
+    <h3>Console log</h3>
+    <div id="log" class="log">Ready.
+    </div>
+    <div style="margin-top:12px">
+      <div class="small muted">Export / Import: private key เป็น hex (32 bytes). หากต้องการใช้งาน on‑chain ให้นำ private key นี้ไป import ใน Sui wallet/cli อย่างระมัดระวัง</div>
+    </div>
+  </div>
+</div>
+
+  </div><script>
+// Simple in-page wallet using Web Crypto (Ed25519 via subtle is not widely available for key generation across browsers)
+// We'll use built-in crypto.getRandomValues for a 32-byte seed and use TweetNaCl.js (embedded minimal) to derive keypair.
+
+/* Tiny nacl (minimal parts) - public domain minimal ed25519 functions (using nacl.sign.keyPair.fromSeed) */
+// Source: adapted minimal functions from tweetnacl-js (https://github.com/dchest/tweetnacl-js) for keypair from seed only.
+(function(root){
+  const _u8 = (s)=> { if(typeof s === 'string') return new TextEncoder().encode(s); return s }
+  // minimal helpers: using nacl from CDN is safer, but to keep single file we include minimal implementation for seed->keypair using libsodium style
+  // We'll use the Web Crypto API to generate a random 32-byte seed and use the Ed25519 via TweetNaCl algorithm port.
+  // For brevity and compatibility we embed minimal implementation taken and adapted from tweetnacl
+
+  function gf(init){ let r=new Float64Array(16); if(init) for(let i=0;i<init.length;i++)r[i]=init[i]; return r }
+  function _pack25519 (o, n) {
+    var m, t, i, j, c;
+    for(i=0;i<16;i++) o[i] = n[2*i] + n[2*i+1]*256;
+    for(i=0;i<16;i++){
+      c=0; for(j=0;j<16;j++){ t=o[j]+(1<<16); m=t>>16; o[j]=t-(m<<16); if(j+1<16) o[j+1]+=m }
+    }
+  }
+  // We won't implement full low-level factors — instead we'll fallback to using SubtleCrypto via Ed25519 if available
+  root.ZARN = root.ZARN || {};
+})(window);
+
+// UTILITIES
+function hexToBytes(hex){ if(!hex) return null; hex = hex.replace(/^0x/,''); const bytes = new Uint8Array(hex.length/2); for(let i=0;i<bytes.length;i++) bytes[i] = parseInt(hex.substr(i*2,2),16); return bytes }
+function bytesToHex(bytes){ return Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join('') }
+function rand32(){ const b = new Uint8Array(32); crypto.getRandomValues(b); return b }
+
+// STATE
+const state = {
+  priv:null, pub:null, addr:null
+}
+
+// Logging
+const logEl = document.getElementById('log');
+function log(s){ const ts = new Date().toLocaleTimeString(); logEl.innerText += `\n[${ts}] ${s}`; logEl.scrollTop = logEl.scrollHeight }
+
+// Very small ed25519 helper: use WebCrypto if available (Subtle supports Ed25519 in modern browsers), otherwise use fallback where signing unavailable.
+async function seedToKeypair(seed){ // seed: Uint8Array(32)
+  if(window.crypto && window.crypto.subtle && window.crypto.subtle.importKey){
+    try{
+      // Node/WebCrypto: import raw Ed25519 keypair seed -> privateKey with 'pkcs8' not available. However browsers currently don't provide direct seed -> key pair creation.
+      // So we'll use tweetnacl.js dynamically if available via CDN.
+      if(!window.nacl){
+        // try dynamic import from jsdelivr
+        await loadScript('https://cdn.jsdelivr.net/npm/tweetnacl@1.0.3/nacl.min.js');
+      }
+      if(window.nacl){
+        const kp = window.nacl.sign.keyPair.fromSeed(seed);
+        return { secretKey: kp.secretKey, publicKey: kp.publicKey };
+      }
+    }catch(e){ console.warn('seedToKeypair webcrypto err', e) }
+  }
+  throw new Error('No signing available in this browser.');
+}
+
+function saveState(){ if(state.priv){ localStorage.setItem('zarn_priv', bytesToHex(state.priv)); localStorage.setItem('zarn_pub', bytesToHex(state.pub)); localStorage.setItem('zarn_addr', state.addr); log('Wallet saved to localStorage.') } }
+function clearState(){ localStorage.removeItem('zarn_priv'); localStorage.removeItem('zarn_pub'); localStorage.removeItem('zarn_addr'); state.priv=null;state.pub=null;state.addr=null; renderWallet(); log('Wallet removed from localStorage.') }
+
+function renderWallet(){ const addrEl = document.getElementById('addr'); const netEl = document.getElementById('net'); if(state.addr){ addrEl.innerText = state.addr; netEl.innerText = 'Local game wallet (export to use on-chain)'; } else { addrEl.innerText = 'Not created'; netEl.innerText = 'Local (game mode)'; } }
+
+// Address derivation: we will use a simplified address = first 20 bytes of sha256(pubkey) in hex prefixed with 0x (not Sui canonical address, but enough for uniqueness in game)
+async function deriveAddress(pubBytes){ const hash = await crypto.subtle.digest('SHA-256', pubBytes); const h = new Uint8Array(hash); return '0x'+bytesToHex(h.slice(0,20)); }
+
+// dynamic script loader
+function loadScript(url){ return new Promise((resolve,reject)=>{ const s=document.createElement('script'); s.src=url; s.onload=()=>resolve(); s.onerror=(e)=>reject(e); document.head.appendChild(s); }) }
+
+// UI actions
+const createBtn = document.getElementById('createBtn');
+const importBtn = document.getElementById('importBtn');
+const importInput = document.getElementById('importInput');
+const exportBtn = document.getElementById('exportBtn');
+const clearBtn = document.getElementById('clearBtn');
+const startGameBtn = document.getElementById('startGame');
+const resetGameBtn = document.getElementById('resetGame');
+const claimLocalBtn = document.getElementById('claimLocal');
+
+createBtn.addEventListener('click', async ()=>{
+  try{
+    log('Generating wallet seed...');
+    const seed = rand32();
+    const kp = await seedToKeypair(seed);
+    state.priv = kp.secretKey.slice(0,32); // seed is first 32 of secretKey (tweetnacl format: seed + pub)
+    state.pub = kp.publicKey;
+    state.addr = await deriveAddress(state.pub);
+    renderWallet(); saveState(); log('New wallet created: '+state.addr);
+  }catch(e){ console.error(e); log('Error creating wallet: '+e.message); alert('ไม่สามารถสร้าง wallet ได้ใน browser ตัวนี้\n(จะต้องรองรับ crypto signing หรือโหลด tweetnacl)') }
+});
+
+importBtn.addEventListener('click', ()=>{
+  importInput.style.display = importInput.style.display === 'none' ? 'block' : 'none';
+});
+
+exportBtn.addEventListener('click', ()=>{
+  if(!state.priv){ alert('ยังไม่มี wallet'); return }
+  const hex=bytesToHex(state.priv); const blob = new Blob([hex],{type:'text/plain'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='zarn_priv_key.hex'; a.click(); URL.revokeObjectURL(url); log('Private key exported (download).')
+});
+
+clearBtn.addEventListener('click', ()=>{ if(confirm('ลบ wallet ท้องถิ่น? (จะไม่สามารถกู้คืนได้)')) clearState(); });
+
+// Import private key
+importInput.addEventListener('keydown', async (e)=>{
+  if(e.key==='Enter' && importInput.value.trim()){ const hex = importInput.value.trim().replace(/^0x/,''); try{ const b = hexToBytes(hex); if(b.length!==32) throw new Error('private key must be 32 bytes'); // build keypair from seed
+    const kp = await seedToKeypair(b); state.priv = b; state.pub = kp.publicKey; state.addr = await deriveAddress(state.pub); saveState(); renderWallet(); log('Imported wallet: '+state.addr); importInput.value=''; importInput.style.display='none'; }
+    catch(err){ alert('Import failed: '+err.message); }
+  }
+});
+
+// load from localStorage at start
+(function loadLocal(){ const privHex = localStorage.getItem('zarn_priv'); const pubHex = localStorage.getItem('zarn_pub'); const addr = localStorage.getItem('zarn_addr'); if(privHex && pubHex){ state.priv = hexToBytes(privHex); state.pub = hexToBytes(pubHex); state.addr = addr; renderWallet(); log('Loaded wallet from localStorage: '+state.addr); } else { renderWallet(); log('No local wallet found; you can create or import one.'); } })();
+
+// GAME: simple auto battle logic — not on-chain
+let gameState = null;
+function makeUnit(name,hp,atk,spd){ return { name, hp, maxHp:hp, atk, spd } }
+function resetGame(){ gameState = { teamA:[ makeUnit('Alpha Guard',120,26,22), makeUnit('Pulse Rider',92,34,30), makeUnit('Synth Mage',70,44,40)], teamB:[ makeUnit('Corruptor',130,22,18), makeUnit('Drone',80,36,28), makeUnit('Hivemind',60,48,35) ] } ; renderTeams(); log('Game reset.'); }
+function renderTeams(){ const wrap = document.createElement('div'); wrap.innerHTML = `<div style="display:flex;gap:12px"><div style="flex:1"><h4>Team A</h4>${gameState.teamA.map(u=>`<div>${u.name} HP:${u.hp}</div>`).join('')}</div><div style="flex:1"><h4>Team B</h4>${gameState.teamB.map(u=>`<div>${u.name} HP:${u.hp}</div>`).join('')}</div></div>`; const logBox = document.getElementById('log'); // also push visible
+  // instead of replacing UI, append summary to log
+  log('Teams updated.'); }
+
+function simulateBattle(){ if(!gameState){ resetGame(); }
+  log('Battle start!'); const rounds=20; for(let r=0;r<rounds;r++){
+    // each side pick living unit and attack the other side
+    const a = gameState.teamA.filter(u=>u.hp>0); const b=gameState.teamB.filter(u=>u.hp>0);
+    if(a.length===0||b.length===0) break;
+    // choose fastest attacker
+    const all = a.concat(b).sort((x,y)=>y.spd-x.spd);
+    for(const attacker of all){ const targetSide = a.includes(attacker)? b: a; if(targetSide.length===0) break; const target = targetSide[Math.floor(Math.random()*targetSide.length)]; const dmg = attacker.atk + Math.floor(Math.random()*5)-2; target.hp = Math.max(0, target.hp-dmg); log(`${attacker.name} hits ${target.name} for ${dmg} dmg (hp ${target.hp})`); }
+    if(gameState.teamA.filter(u=>u.hp>0).length===0||gameState.teamB.filter(u=>u.hp>0).length===0) break;
+  }
+  const aliveA = gameState.teamA.filter(u=>u.hp>0).length; const aliveB = gameState.teamB.filter(u=>u.hp>0).length;
+  const winner = aliveA>aliveB? 'Player':'Opponent'; log('⚑ Winner: '+winner);
+}
+
+startGameBtn.addEventListener('click', ()=>{ if(!state.addr){ if(!confirm('ยังไม่มี wallet สร้างไว้ในเครื่อง — ดำเนินการแบบ local เล่นได้ แต่จะไม่สามารถลง chain ได้\nเล่นแบบนี้ไหม?')) return }
+  simulateBattle(); });
+resetGameBtn.addEventListener('click', ()=>{ resetGame(); });
+claimLocalBtn.addEventListener('click', ()=>{ // local claim: record a small balance in localStorage
+  if(!state.addr){ alert('ต้องมี wallet ก่อน claim'); return }
+  const key = 'zarn_bal_'+state.addr; const cur = parseFloat(localStorage.getItem(key)||'0'); localStorage.setItem(key, (cur+1).toString()); log('Local reward claimed: +1 token (stored locally). Current local balance: '+localStorage.getItem(key)); });
+
+// initialize
+resetGame();
+
+</script></body>
+</html>
