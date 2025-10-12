@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ZARNSUI v11 — Cyber Arena Prototype</title>
+<style>
+  :root{
+    --bg:#071021; --panel:#0f1724; --accent:#4dd0e1; --muted:#9aa7b2;
+    --card:#0b1220; --glow: 0 6px 28px rgba(77,208,225,.08);
+    --danger:#ff6b6b; --good:#7ef08a;
+  }
+  html,body{height:100%; margin:0; font-family: "Inter", "Segoe UI", Roboto, sans-serif; background: radial-gradient(1200px 400px at 10% 10%, #0b1224 0%, transparent 20%), linear-gradient(180deg,#051025 0%, #07142a 100%); color:#d8e6ef;}
+  .app{display:flex; gap:12px; padding:18px; height:100%;}
+  .left, .center, .right{background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(0,0,0,.02)); border-radius:12px; padding:14px;}
+  .left{width:320px; flex-shrink:0; box-shadow:var(--glow)}
+  .center{flex:1; display:flex; flex-direction:column; gap:12px; align-items:stretch;}
+  .right{width:360px; flex-shrink:0; box-shadow:var(--glow); min-width:320px;}
+  h2{margin:4px 0 10px 0; font-size:16px; color:var(--accent)}
+  .panel{background:rgba(255,255,255,.02); border-radius:8px; padding:10px;}
+  .unit-card{display:flex; gap:10px; align-items:center; padding:10px; border-radius:8px; background:linear-gradient(90deg, rgba(255,255,255,.01), rgba(255,255,255,.00)); margin-bottom:8px; cursor:default}
+  .unit-avatar{width:72px; height:72px; border-radius:8px; background:linear-gradient(135deg,#0b2a3a,#05202b); display:flex; align-items:center; justify-content:center; color:#cde; font-weight:700; font-size:13px; box-shadow:inset 0 -6px 18px rgba(0,0,0,.3)}
+  .unit-info{flex:1}
+  .stat-row{display:flex; gap:8px; font-size:13px; color:var(--muted)}
+  .big-btn{display:inline-block; padding:8px 12px; border-radius:8px; background:linear-gradient(90deg,#05303c,#02464f); color:#dff; border:1px solid rgba(255,255,255,.03); cursor:pointer; box-shadow:var(--glow); margin-right:6px}
+  .small-btn{padding:6px 8px; border-radius:6px; background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.03); cursor:pointer; color:#cfe}
+  .board{display:flex; gap:12px; justify-content:center; align-items:flex-start; min-height:320px;}
+  .side-col{width:320px; background:linear-gradient(180deg, rgba(255,255,255,.01), rgba(0,0,0,.01)); padding:10px; border-radius:8px}
+  .arena{flex:1; border-radius:10px; background:linear-gradient(180deg, rgba(255,255,255,.015), rgba(0,0,0,.02)); padding:12px; position:relative; overflow:hidden}
+  .arena-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; height:320px}
+  .slot{min-height:90px; background:linear-gradient(180deg, rgba(0,0,0,.15), rgba(255,255,255,.01)); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--muted); border:1px dashed rgba(255,255,255,.03)}
+  .log{height:200px; overflow:auto; font-size:13px; color:var(--muted); background:rgba(0,0,0,.07); padding:8px; border-radius:8px}
+  .skill-cards{display:flex; gap:8px}
+  .card{padding:8px 10px; background:linear-gradient(180deg, rgba(255,255,255,.01), rgba(255,255,255,.00)); border-radius:8px; min-width:120px; text-align:center; cursor:pointer; border:1px solid rgba(255,255,255,.03)}
+  .card.selected{outline:2px solid rgba(77,208,225,.25); box-shadow:0 6px 18px rgba(77,208,225,.06)}
+  .xp-bar{height:8px; background:rgba(255,255,255,.03); border-radius:6px; overflow:hidden}
+  .xp-fill{height:100%; background:linear-gradient(90deg,#7ef08a,#4dd0e1)}
+  .energy{font-weight:700; color:#ffd166}
+  .evo{font-size:12px; color:#ffd1a1}
+  .controls{display:flex; gap:8px; margin-bottom:8px}
+  .mode-select{display:flex; gap:6px; align-items:center}
+  .mode-select select{padding:6px 8px; border-radius:8px; background:rgba(255,255,255,.02); color:#cfe; border:1px solid rgba(255,255,255,.03)}
+  /* small responsive */
+  @media(max-width:1000px){.left{display:none}.right{display:none}.center{max-width:100%; padding:8px}}
+  /* little effects */
+  .fx-hit{animation:fx-hit .45s ease}
+  @keyframes fx-hit{0%{transform:scale(1)}50%{transform:scale(0.98)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="left panel">
+    <h2>ZARN AI — Genesis (Profile)</h2>
+    <div id="playerPanel">
+      <div class="unit-card">
+        <div class="unit-avatar" id="playerAvatar">AI</div>
+        <div class="unit-info">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong id="playerName">Player</strong><div class="evo" id="playerEvo">Lv 0</div></div>
+            <div style="text-align:right"><div class="energy" id="playerEnergy">EN 0</div><div style="font-size:12px;color:var(--muted)">XP <span id="playerXP">0</span></div></div>
+          </div>
+          <div style="margin-top:8px">
+            <div class="xp-bar"><div class="xp-fill" id="playerXPFill" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <button class="big-btn" id="createBtn">Create AI</button>
+        <button class="small-btn" id="exportBtn">Export (JSON)</button>
+      </div>
+
+      <h2 style="margin-top:12px">Skill Deck</h2>
+      <div class="panel">
+        <div style="margin-bottom:8px">Hand (choose 1 before fight):</div>
+        <div id="hand" class="skill-cards"></div>
+        <div style="margin-top:8px">
+          <button class="small-btn" id="reshuffle">Reshuffle</button>
+          <span style="color:var(--muted); font-size:13px; margin-left:8px">Pool: EMP / Overclock / Repair / Burst / Shield / Recall</span>
+        </div>
+      </div>
+
+      <h2 style="margin-top:12px">Local Memory</h2>
+      <div class="panel">
+        <div id="memory" style="font-size:13px; color:var(--muted)">AI memory logs will appear here.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="center">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <div class="controls">
+        <button class="big-btn" id="autoBtn">Auto Fight</button>
+        <button class="small-btn" id="startBtn">Start Battle</button>
+        <button class="small-btn" id="pauseBtn">Pause</button>
+        <button class="small-btn" id="fastBtn">Fast</button>
+        <button class="small-btn" id="claimBtn">Claim Reward</button>
+      </div>
+
+      <div class="mode-select">
+        <label style="color:var(--muted); margin-right:6px">Mode</label>
+        <select id="modeSelect">
+          <option value="auto">Real-time Auto</option>
+          <option value="turn">Turn-based</option>
+          <option value="card">Card-board</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="side-col panel">
+        <h2>Player Team</h2>
+        <div id="playerUnits"></div>
+      </div>
+
+      <div class="arena panel">
+        <h2 style="margin:0 0 8px 0; color:var(--accent)">Arena — Cyberpunk Grid</h2>
+        <div class="arena-grid" id="arenaGrid">
+          <div class="slot" data-pos="0" id="slot0">Slot 1</div>
+          <div class="slot" data-pos="1" id="slot1">Slot 2</div>
+          <div class="slot" data-pos="2" id="slot2">Slot 3</div>
+          <div class="slot" data-pos="3" id="slot3">Slot 4</div>
+          <div class="slot" data-pos="4" id="slot4">Slot 5</div>
+          <div class="slot" data-pos="5" id="slot5">Slot 6</div>
+        </div>
+      </div>
+
+      <div class="side-col panel">
+        <h2>Enemy Team</h2>
+        <div id="enemyUnits"></div>
+        <h2 style="margin-top:12px">Battle Log</h2>
+        <div class="log" id="battleLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right panel">
+    <h2>Controls & Stats</h2>
+    <div style="display:flex; gap:8px; margin-bottom:8px">
+      <div style="flex:1"><div style="color:var(--muted)">Energy</div><div id="energyStat">0</div></div>
+      <div style="flex:1"><div style="color:var(--muted)">Wins</div><div id="wins">0</div></div>
+      <div style="flex:1"><div style="color:var(--muted)">Losses</div><div id="losses">0</div></div>
+    </div>
+
+    <h2>AI Traits</h2>
+    <div class="panel" id="traitsPanel">
+      <div style="font-size:13px; color:var(--muted)">Traits will be generated: e.g. Aggressive, Cautious, Healer, Fast</div>
+    </div>
+
+    <h2 style="margin-top:12px">Console</h2>
+    <div class="log" id="consoleLog" style="height:220px"></div>
+  </div>
+</div>
+
+<script>
+/*
+  ZARNSUI v11 Prototype
+  - All-in-one file
+  - No external deps
+  - Contains visuals + gameplay systems:
+    * Energy / XP / Level / Evolution
+    * Skill Deck (choose 1)
+    * AI Memory/Traits
+    * 3 Modes (auto, turn, card)
+    * Simple special fx (CSS classes)
+*/
+(() => {
+  // --- Utility ---
+  const rand = (min,max)=> Math.floor(Math.random()*(max-min+1))+min;
+  const pick = arr => arr[rand(0,arr.length-1)];
+  const log = (t)=> {
+    const area = document.getElementById('battleLog');
+    area.innerHTML += `[${(new Date()).toLocaleTimeString()}] — ${t}<br>`;
+    area.scrollTop = area.scrollHeight;
+    const consoleArea = document.getElementById('consoleLog');
+    consoleArea.innerHTML += `[${(new Date()).toLocaleTimeString()}] — ${t}<br>`;
+    consoleArea.scrollTop = consoleArea.scrollHeight;
+  };
+
+  // --- Game data / templates ---
+  const basePool = [
+    ['Corsair',100,22,22],
+    ['Tachyon',120,26,18],
+    ['Glaive',90,36,34],
+    ['Shade',70,48,40],
+    ['Sentinel',110,20,30],
+    ['Warden',130,24,18]
+  ];
+
+  const skillPool = [
+    {id:'EMP', name:'EMP Burst', desc:'Small damage + stun chance', type:'damage', power:18},
+    {id:'OVR', name:'Overclock', desc:'Boost ATK for short time', type:'buff', power:12},
+    {id:'RPR', name:'Repair', desc:'Heal small amount', type:'heal', power:22},
+    {id:'BRT', name:'Burst', desc:'High single-hit damage', type:'damage', power:30},
+    {id:'SHD', name:'Shield', desc:'Reduce incoming damage', type:'buff', power:0},
+    {id:'RC',  name:'Memory Recall', desc:'Restore energy', type:'energy', power:28}
+  ];
+
+  // --- State ---
+  let playerAI = null;
+  let enemyAI = null;
+  let mode = 'auto';
+  let running = false;
+  let speed = 1;
+  let wins = 0, losses = 0;
+  let hand = [];
+  let traits = [];
+
+  // --- Elements ---
+  const playerNameEl = document.getElementById('playerName');
+  const playerAvatarEl = document.getElementById('playerAvatar');
+  const playerEnergyEl = document.getElementById('playerEnergy');
+  const playerXPEl = document.getElementById('playerXP');
+  const playerXPFill = document.getElementById('playerXPFill');
+  const playerEvoEl = document.getElementById('playerEvo');
+
+  // init mode select
+  document.getElementById('modeSelect').addEventListener('change', (e)=> { mode=e.target.value; log('Mode set to '+mode); });
+
+  // --- Create AI / Units ---
+  function makeUnit(name,hp,atk,spd,level=1){
+    return {
+      id: (Math.random().toString(36).slice(2,9)),
+      name, hpMax:hp, hp:hp, atk, spd, level, xp:0, energy:100, evoLevel:0,
+      traits:[], memory: {losses:0,wins:0,seen:[]},
+      // UI helper
+      getStatText(){ return `HP:${this.hp}/${this.hpMax} • ATK:${this.atk} • SPD:${this.spd}`; },
+      toJSON(){ return {id:this.id,name:this.name,level:this.level,xp:this.xp,evo:this.evoLevel} }
+    }
+  }
+
+  function createRandomAI(isPlayer=true){
+    const p = pick(basePool);
+    const u = makeUnit(p[0],p[1],p[2],p[3]);
+    // assign random 1-2 traits
+    const allTraits = ['Aggressive','Cautious','Healer','Fast','Tank','Adaptive'];
+    u.traits = [ pick(allTraits) ];
+    if(Math.random()>0.7) u.traits.push(pick(allTraits));
+    // assign initial xp and energy
+    u.xp = rand(0,40);
+    u.energy = 100;
+    u.evoLevel = 0;
+    return u;
+  }
+
+  function renderProfile(){
+    if(!playerAI) {
+      playerNameEl.textContent = 'Player';
+      playerAvatarEl.textContent = 'AI';
+      playerEnergyEl.textContent = 'EN 0';
+      playerXPEl.textContent = 0;
+      playerXPFill.style.width = '0%';
+      playerEvoEl.textContent = 'Lv 0';
+      return;
+    }
+    playerNameEl.textContent = playerAI.name + ' • LV'+playerAI.level;
+    playerAvatarEl.textContent = playerAI.name.slice(0,3).toUpperCase();
+    playerEnergyEl.textContent = 'EN '+Math.floor(playerAI.energy);
+    playerXPEl.textContent = playerAI.xp;
+    playerXPFill.style.width = Math.min(100, (playerAI.xp%100))+'%';
+    playerEvoEl.textContent = `Evo ${playerAI.evoLevel}`;
+  }
+
+  function renderTeams(){
+    const pDiv = document.getElementById('playerUnits'); pDiv.innerHTML='';
+    const eDiv = document.getElementById('enemyUnits'); eDiv.innerHTML='';
+    [playerAI].forEach(u=>{
+      if(!u) return;
+      const d = document.createElement('div'); d.className='unit-card';
+      d.innerHTML = `<div class="unit-avatar">${u.name.slice(0,3).toUpperCase()}</div>
+        <div class="unit-info"><div style="display:flex;justify-content:space-between"><div><strong>${u.name}</strong><div style="font-size:12px;color:var(--muted)">Lv ${u.level} • ${u.traits.join(', ')}</div></div><div style="text-align:right"><div style="color:var(--muted)">HP</div><div>${u.hp}/${u.hpMax}</div></div></div>
+        <div style="margin-top:8px"><div class="xp-bar"><div class="xp-fill" style="width:${u.xp%100}%"></div></div></div></div>`;
+      pDiv.appendChild(d);
+    });
+    if(enemyAI){
+      const u = enemyAI;
+      const d = document.createElement('div'); d.className='unit-card';
+      d.innerHTML = `<div class="unit-avatar">${u.name.slice(0,3).toUpperCase()}</div>
+        <div class="unit-info"><div style="display:flex;justify-content:space-between"><div><strong>${u.name}</strong><div style="font-size:12px;color:var(--muted)">Lv ${u.level} • ${u.traits.join(', ')}</div></div><div style="text-align:right"><div style="color:var(--muted)">HP</div><div>${u.hp}/${u.hpMax}</div></div></div></div>`;
+      eDiv.appendChild(d);
+    }
+  }
+
+  // --- Skill deck / hand ---
+  function drawHand(){
+    hand = [];
+    const pool = [...skillPool];
+    for(let i=0;i<3;i++){
+      const idx = rand(0,pool.length-1);
+      hand.push(pool.splice(idx,1)[0]);
+    }
+    renderHand();
+  }
+  function renderHand(){
+    const h = document.getElementById('hand'); h.innerHTML='';
+    hand.forEach((c, i)=>{
+      const el = document.createElement('div'); el.className='card'; el.innerHTML = `<strong>${c.name}</strong><div style="font-size:12px;color:var(--muted)">${c.desc}</div>`;
+      el.addEventListener('click', ()=> {
+        document.querySelectorAll('.card').forEach(n=>n.classList.remove('selected'));
+        el.classList.add('selected');
+        // Mark chosen on state
+        hand.selected = c;
+        log(`Selected card: ${c.name}`);
+      });
+      h.appendChild(el);
+    });
+  }
+
+  // --- Battle mechanics ---
+  function attack(attacker, defender, skill=null){
+    // compute base damage
+    let dmg = Math.max(1, attacker.atk + rand(-3,3));
+    let text = `${attacker.name} hits ${defender.name} for ${dmg}`;
+    // skill effects
+    if(skill){
+      if(skill.type==='damage'){ dmg += skill.power; text = `${attacker.name} uses ${skill.name} — deals ${dmg}` }
+      if(skill.type==='heal'){ attacker.hp = Math.min(attacker.hpMax, attacker.hp + skill.power); text = `${attacker.name} uses ${skill.name} — heals ${skill.power}` }
+      if(skill.type==='buff'){ attacker.atk += Math.round(skill.power/6); text = `${attacker.name} uses ${skill.name} — atk buff` }
+      if(skill.type==='energy'){ attacker.energy = Math.min(200, attacker.energy + skill.power); text = `${attacker.name} uses ${skill.name} — recover energy` }
+    }
+    // apply dmg for damage type
+    if(skill?.type !== 'heal' && skill?.type !== 'energy' && skill?.type !== 'buff'){
+      defender.hp -= dmg;
+      if(defender.hp<0) defender.hp=0;
+    }
+    // log
+    log(text);
+  }
+
+  function checkVictory(){
+    if(!enemyAI || enemyAI.hp<=0){
+      wins++; document.getElementById('wins').textContent = wins;
+      log('🏆 Winner: Player');
+      rewardPlayer(15);
+      return 'player';
+    }
+    if(!playerAI || playerAI.hp<=0){
+      losses++; document.getElementById('losses').textContent = losses;
+      log('💀 Loser: Player');
+      playerAI.memory.losses++;
+      return 'enemy';
+    }
+    return null;
+  }
+
+  function rewardPlayer(amount){
+    if(!playerAI) return;
+    playerAI.xp += amount;
+    log(`Reward: +${amount} XP`);
+    // evolve if xp threshold reached
+    if(playerAI.xp >= 100*(playerAI.evoLevel+1)){
+      playerAI.evoLevel++;
+      playerAI.atk = Math.round(playerAI.atk * 1.18);
+      playerAI.hpMax = Math.round(playerAI.hpMax * 1.2);
+      playerAI.hp = playerAI.hpMax;
+      log(`✨ EVOLVED! New Evo Level: ${playerAI.evoLevel}`);
+    }
+    renderProfile(); renderTeams();
+  }
+
+  // --- AI memory & trait decisions ---
+  function aiChooseSkill(unit){
+    // Simple logic: if healer trait and hp low -> pick repair
+    if(unit.traits.includes('Healer') && unit.hp < unit.hpMax*0.5) return skillPool.find(s=>s.id==='RPR');
+    // adaptive: if lost before, become cautious => heal/shield
+    if(unit.traits.includes('Cautious') && unit.hp < unit.hpMax*0.6) return skillPool.find(s=>s.id==='SHD') || pick(skillPool);
+    // else random offensive
+    const dam = skillPool.filter(s=>s.type==='damage');
+    return pick(dam);
+  }
+
+  // --- Battle loops for modes ---
+  async function runAutoBattle(){
+    running = true;
+    log('Auto fight started...');
+    while(running){
+      if(!playerAI || !enemyAI) break;
+      // each tick both attack
+      // choose skill from hand.selected for player (if in card mode)
+      let pSkill = null;
+      if(mode==='card' && hand.selected) pSkill = hand.selected;
+      // enemy chooses
+      let eSkill = aiChooseSkill(enemyAI);
+
+      // attacker order by spd
+      const order = [playerAI, enemyAI].sort((a,b)=>b.spd - a.spd);
+      for(const a of order){
+        if(!running) break;
+        const target = (a===playerAI) ? enemyAI : playerAI;
+        if(!target || target.hp<=0) continue;
+        // determine skill used by attacker
+        let skillUse = null;
+        if(a===playerAI) skillUse = pSkill;
+        else skillUse = eSkill;
+        attack(a, target, skillUse);
+        // small energy changes
+        a.energy = Math.max(0, a.energy - rand(6,12));
+        // pause per speed
+        await new Promise(r=>setTimeout(r, 600 / speed));
+        renderTeams(); renderProfile();
+        const victor = checkVictory();
+        if(victor) { running=false; break; }
+      }
+      // if mode card, clear selection after a round
+      if(mode==='card') { hand.selected = null; document.querySelectorAll('.card').forEach(el=>el.classList.remove('selected'));}
+      // auto end condition
+      if(!running) break;
+      // brief delay
+      await new Promise(r=>setTimeout(r, 250 / speed));
+    }
+  }
+
+  async function runTurnBattle(){
+    running = true;
+    log('Turn-based fight started...');
+    let turn = 0;
+    while(running){
+      if(!playerAI || !enemyAI) break;
+      const actor = (turn%2===0) ? playerAI : enemyAI;
+      const target = (actor === playerAI) ? enemyAI : playerAI;
+      // choose skill
+      let skill = null;
+      if(actor===playerAI) skill = hand.selected || null;
+      else skill = aiChooseSkill(actor);
+      attack(actor, target, skill);
+      renderTeams(); renderProfile();
+      const victor = checkVictory();
+      if(victor){ running=false; break; }
+      turn++;
+      await new Promise(r=>setTimeout(r, 500 / speed));
+    }
+  }
+
+  // --- UI binding ---
+  document.getElementById('createBtn').addEventListener('click', ()=> {
+    playerAI = createRandomAI(true);
+    // attach some default unit slots (player team single)
+    enemyAI = createRandomAI(false);
+    drawHand(); renderProfile(); renderTeams();
+    document.getElementById('traitsPanel').textContent = 'Traits: ' + (playerAI.traits.join(', '));
+    log('Created Player AI: '+playerAI.name+' and Enemy: '+enemyAI.name);
+    // show memory
+    document.getElementById('memory').textContent = JSON.stringify(playerAI.memory);
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', ()=> {
+    if(!playerAI) { alert('No player AI'); return; }
+    const blob = new Blob([JSON.stringify(playerAI)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download = 'ai-'+playerAI.name+'.json'; a.click(); URL.revokeObjectURL(url);
+    log('Exported AI JSON');
+  });
+
+  document.getElementById('reshuffle').addEventListener('click', ()=> { drawHand(); log('Hand reshuffled'); });
+
+  document.getElementById('autoBtn').addEventListener('click', async ()=>{
+    if(!playerAI || !enemyAI){ alert('Create AI and enemy first'); return; }
+    mode='auto'; document.getElementById('modeSelect').value='auto';
+    if(running){ running=false; await new Promise(r=>setTimeout(r,200)); }
+    runAutoBattle();
+  });
+
+  document.getElementById('startBtn').addEventListener('click', async ()=>{
+    if(!playerAI || !enemyAI){ alert('Create AI and enemy first'); return; }
+    mode = document.getElementById('modeSelect').value;
+    if(running){ running=false; await new Promise(r=>setTimeout(r,200)); }
+    if(mode==='auto') runAutoBattle();
+    else runTurnBattle();
+  });
+
+  document.getElementById('pauseBtn').addEventListener('click', ()=> { running=false; log('Paused'); });
+  document.getElementById('fastBtn').addEventListener('click', ()=> { speed = (speed===1?3:1); log('Speed: x'+speed); });
+
+  document.getElementById('claimBtn').addEventListener('click', ()=> {
+    // placeholder for on-chain claim: implement later
+    if(!playerAI) return alert('No AI');
+    log('Claim (local) — +5 reward XP');
+    rewardPlayer(5);
+  });
+
+  // keyboard quicks
+  window.addEventListener('keydown',(e)=> {
+    if(e.key===' ') { if(running) { running=false; log('Paused by space'); } else { document.getElementById('startBtn').click(); } }
+  });
+
+  // initial render
+  renderProfile(); renderTeams();
+  drawHand();
+
+  // Tiny demo automation for training sample (not required)
+  // --- End closure ---
+})();
+</script>
+</body>
+</html>
