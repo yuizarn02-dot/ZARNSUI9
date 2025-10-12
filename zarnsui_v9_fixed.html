@@ -1,0 +1,23 @@
+<script>
+function rand(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+function makeUnit(name, lv, hp, atk, spd){ return { name, lv, hp, atk, spd }; }
+function appendBattle(txt){ console.log(txt); }
+function renderEnemy(){ console.log('Render enemy...'); }
+function beep(freq, t1, t2){ console.log('Beep', freq, t1, t2); }
+
+function createRandomEnemy(){
+  const pool = [
+    ['Corsair',100,22,22],
+    ['Tachyon',120,26,18],
+    ['Glaive',90,36,34],
+    ['Shade',70,48,40],
+    ['Sentinel',110,20,30],
+    ['Warden',130,24,18],
+  ];
+  const pick = pool[rand(0, pool.length - 1)];
+  const enemyAI = makeUnit(pick[0], 1, pick[1], pick[2], pick[3]);
+  appendBattle('Enemy loaded: ' + enemyAI.name);
+  renderEnemy();
+  beep(440, 0.04, 0.04);
+};
+</script>
