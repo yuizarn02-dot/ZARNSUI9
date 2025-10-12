@@ -406,3 +406,454 @@ window.addEventListener('resize', ()=>{
 </script>
 </body>
 </html>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v10 — Skills + SFX Prototype</title>
+<style>
+  :root{--bg:#071026;--card:#0f1724;--accent:#06f;--muted:#9aa8b2;--win:#2ecc71;--lose:#ff6b6b}
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#020617,#071026);color:#e6eef6}
+  .wrap{max-width:1200px;margin:16px auto;padding:12px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  h1{font-size:18px;margin:0;color:var(--accent)}
+  .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .btn{background:linear-gradient(180deg,#16324a,#092033);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:8px;color:#dff;cursor:pointer}
+  .btn.warn{background:linear-gradient(180deg,#ff9b3d,#ff6a3d)}
+  .main{display:grid;grid-template-columns:300px 1fr 300px;gap:12px;height:72vh}
+  .panel{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:10px;padding:12px;box-shadow:0 6px 20px rgba(2,6,10,0.6)}
+  .list .row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(255,255,255,0.01)}
+  .arena{position:relative;background:linear-gradient(180deg,#061226,#062033);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+  .grid{flex:1;position:relative;border-radius:8px;overflow:hidden;background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 60px)}
+  .unit{position:absolute;width:160px;height:76px;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 40px rgba(0,0,0,0.7);transition:transform 160ms}
+  .unit .avatar{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,#0b3450,#063a6a);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff}
+  .hpbar{height:8px;background:rgba(255,255,255,0.05);border-radius:8px;overflow:hidden;margin-top:6px}
+  .hpbar .fill{height:100%;background:linear-gradient(90deg,#2ecc71,#16a085);width:100%;transition:width 360ms ease}
+  .log{height:150px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);padding:8px;border-radius:8px;font-size:13px;overflow:auto}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:8px;border-radius:8px;margin-bottom:8px}
+  .skillCard{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+  .skillCard.disabled{opacity:0.4;filter:grayscale(40%)}
+  .cooldown{height:6px;background:rgba(255,255,255,0.03);border-radius:6px;margin-top:6px;overflow:hidden}
+  .cooldown .cdFill{height:100%;background:linear-gradient(90deg,#ffd363,#ff6a6a);width:0%}
+  .floating{position:absolute;pointer-events:none;font-weight:800;text-shadow:0 6px 18px rgba(0,0,0,0.8)}
+  .num-damage{color:var(--lose);animation:raise 900ms ease-out}
+  .num-heal{color:var(--win);animation:raise 900ms ease-out}
+  @keyframes raise{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-120px);opacity:0}}
+  .attack-anim{position:absolute;z-index:9999;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffd363,#ff6a6a);transform:translate(-50%,-50%);box-shadow:0 8px 20px rgba(255,100,100,0.4)}
+  .shake{animation:shake 400ms ease-out}
+  @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-6px)}100%{transform:translateX(0)}}
+  footer{margin-top:12px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ZARNSUI v10 — Skills & SFX</h1>
+    <div class="controls">
+      <button class="btn" id="spawnTeams">Spawn Teams</button>
+      <button class="btn" id="createPlayer">Create Player</button>
+      <button class="btn" id="createEnemy">Create Enemy</button>
+      <button class="btn" id="start">Start</button>
+      <button class="btn" id="pause">Pause</button>
+      <button class="btn" id="fast">Fast x3</button>
+      <button class="btn" id="auto">Auto</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="panel left">
+      <h3>Roster</h3>
+      <div id="roster" class="list"></div>
+      <h3 style="margin-top:8px">Selected</h3>
+      <div id="selectedCard" class="card small">ไม่มี</div>
+    </div>
+
+    <div class="panel arena">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div>Mode: <span id="battleMode">Standby</span></div>
+        <div class="small">Speed: <span id="speedVal">1x</span></div>
+      </div>
+      <div id="grid" class="grid" style="min-height:430px"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <div class="log panel" id="log" style="flex:1"></div>
+        <div style="width:260px">
+          <div class="panel small">
+            <h3>Skill Cards (Selected unit)</h3>
+            <div id="skillPanel"></div>
+          </div>
+          <div style="height:8px"></div>
+          <div class="panel small">
+            <h3>Battle Log</h3>
+            <div id="battleLog" class="log"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel right">
+      <h3>Details</h3>
+      <div id="details" class="small"></div>
+    </div>
+  </div>
+
+  <footer>Prototype — Skill cards + SFX + cinematic attack animation (no wallet).</footer>
+</div>
+
+<script>
+/* ---------------------------
+  ZARNSUI v10 SKILLS + SFX
+  - Skill card system with cooldown + energy
+  - WebAudio SFX for attacks/heal/crit
+  - Cinematic attack animation and screen-shake
+----------------------------*/
+
+/* Utilities */
+function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* Audio: tiny SFX toolkit (WebAudio) */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function sfxBeep(freq,dur=0.08,type='sine',gain=0.08){
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.value = gain;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + dur);
+}
+function sfxExplosion(){
+  // short noise burst
+  const bufferSize = audioCtx.sampleRate * 0.15;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0;i<bufferSize;i++) data[i] = (Math.random()*2-1) * Math.exp(-3*i/bufferSize);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buffer;
+  const g = audioCtx.createGain(); g.gain.value = 0.12;
+  src.connect(g); g.connect(audioCtx.destination);
+  src.start();
+}
+function sfxCrit(){ sfxBeep(1200,0.06,'square',0.12); sfxBeep(600,0.12,'sine',0.06); }
+
+/* Unit + skill factory */
+function makeSkill(id,name,type,power,cost,cooldown,fxPower){
+  // type: 'atk'|'heal'|'area'
+  return {id,name,type,power,cost,cooldown,fxPower||1,cdRemaining:0};
+}
+function makeUnit(name,hp,atk,spd,skills){
+  return {
+    id:'u'+Math.random().toString(36).slice(2,9),
+    name, maxHp:hp, hp:hp, atk, spd,
+    energy:100, maxEnergy:100,
+    alive:true, team:null, dom:null, x:0,y:0,
+    skills: skills || [ makeSkill('atk','Strike','atk',1,10,2,1) ],
+    queuedSkill:null
+  }
+}
+
+/* Pools (sample skills) */
+const baseSkills = {
+  strike: makeSkill('strike','Strike','atk',1,8,1,1),
+  heavy: makeSkill('heavy','Overclock Strike','atk',1.8,18,4,1.6),
+  emp: makeSkill('emp','EMP Burst','area',0.6,20,5,1.2),
+  heal: makeSkill('heal','Repair','heal',0.9,12,3,0.9)
+};
+
+/* sample units */
+const playerPool = [
+  makeUnit('Pulse MK-I',125,53,51,[ baseSkills.strike, baseSkills.heal, baseSkills.heavy ]),
+  makeUnit('Glaive A',69,22,12,[ baseSkills.strike, baseSkills.emp ]),
+  makeUnit('Axiom Prime',116,35,45,[ baseSkills.strike, baseSkills.heavy ])
+];
+const enemyPool = [
+  makeUnit('Hex V2',136,42,40,[ baseSkills.strike, baseSkills.emp ]),
+  makeUnit('Drone',80,36,28,[ baseSkills.strike ]),
+  makeUnit('Hivemind',60,48,35,[ baseSkills.strike, baseSkills.heal ])
+];
+
+/* State */
+let roster = [];
+let gridEl = document.getElementById('grid'), logEl=document.getElementById('log'), battleLog=document.getElementById('battleLog'), rosterEl=document.getElementById('roster');
+let selected = null, running=false, paused=false, autoMode=false, speed=1;
+
+/* UI helpers */
+function appendLog(txt){ let t=new Date().toLocaleTimeString(); logEl.innerHTML=`<div class="small">[${t}] ${txt}</div>`+logEl.innerHTML }
+function appendBattle(txt){ let t=new Date().toLocaleTimeString(); battleLog.innerHTML=`<div>[${t}] — ${txt}</div>`+battleLog.innerHTML; while(battleLog.childElementCount>200) battleLog.lastChild.remove(); }
+
+/* Render roster + grid */
+function renderRoster(){
+  rosterEl.innerHTML='';
+  roster.forEach(u=>{
+    let row=document.createElement('div'); row.className='row';
+    row.innerHTML = `<div style="width:56px"><div class="avatar" style="width:48px;height:48px;border-radius:6px;display:flex;align-items:center;justify-content:center">${u.name.split(' ')[0].slice(0,2)}</div></div>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between"><strong>${u.name}</strong><span class="small">${u.alive?'Alive':'Down'}</span></div>
+      <div class="small">HP:${u.hp}/${u.maxHp} • ATK:${u.atk} • SPD:${u.spd}</div></div>`;
+    row.onclick = ()=>{ selected=u; showSelected(); highlight(u.id); };
+    rosterEl.appendChild(row);
+  });
+}
+
+/* place DOM unit */
+function placeUnitDOM(u,sideIndex,slotIndex){
+  let w=gridEl.clientWidth, h=gridEl.clientHeight;
+  let x = sideIndex===0? 30 + slotIndex*170 : w - 190 - slotIndex*170;
+  let y = 60 + slotIndex*120;
+  u.x=x; u.y=y;
+  let d = document.createElement('div'); d.className='unit';
+  d.style.left = x+'px'; d.style.top = y+'px';
+  d.style.background = sideIndex===0? 'linear-gradient(180deg,#08263a,#063048)':'linear-gradient(180deg,#34061e,#2a0b1c)';
+  d.innerHTML = `<div class="avatar">${u.name.split(' ')[0].slice(0,2)}</div>
+    <div style="flex:1"><div style="font-weight:700">${u.name}</div>
+    <div class="small">HP: <span class="hpval">${u.hp}</span></div>
+    <div class="hpbar"><div class="fill" style="width:${(u.hp/u.maxHp*100)}%"></div></div>
+    <div style="font-size:11px;margin-top:6px">Energy: <span class="small energyVal">${u.energy}</span></div></div>`;
+  gridEl.appendChild(d);
+  u.dom = d;
+}
+
+/* highlight */
+function highlight(id){
+  roster.forEach(u=>{ if(u.dom) u.dom.style.boxShadow='0 8px 40px rgba(0,0,0,0.7)'; });
+  let u = roster.find(r=>r.id===id);
+  if(u && u.dom) u.dom.style.boxShadow='0 14px 44px rgba(255,200,120,0.25)';
+}
+
+/* show selected details + skill cards */
+function showSelected(){
+  let sel = document.getElementById('selectedCard'), sp=document.getElementById('skillPanel'); sp.innerHTML='';
+  if(!selected){ sel.innerHTML='ไม่มี'; return; }
+  sel.innerHTML=`<div style="font-weight:700">${selected.name}</div>
+    <div class="small">HP: ${selected.hp}/${selected.maxHp}</div>
+    <div class="small">ATK: ${selected.atk} • SPD: ${selected.spd}</div>
+    <div class="small">Energy: <span class="energyVal">${selected.energy}</span></div>`;
+  selected.skills.forEach(s=>{
+    let sk = document.createElement('div'); sk.className='skillCard'; sk.dataset.skill=s.id;
+    let disabled = (s.cdRemaining>0 || selected.energy < s.cost || !selected.alive);
+    if(disabled) sk.classList.add('disabled');
+    sk.innerHTML = `<div style="flex:1"><div style="font-weight:700">${s.name}</div><div class="small">${s.type} • power:${s.power} • cost:${s.cost}</div>
+      <div class="cooldown"><div class="cdFill" style="width:${(s.cdRemaining / s.cooldown*100 || 0)}%"></div></div></div>`;
+    sk.onclick = ()=>{ if(s.cdRemaining>0 || selected.energy < s.cost || !selected.alive){ appendLog('Skill locked (cd/energy)'); return;} selected.queuedSkill = s; appendLog(`${selected.name} queued ${s.name}`); showSelected(); };
+    sp.appendChild(sk);
+  });
+}
+
+/* spawn teams */
+function spawnTeams(){
+  gridEl.innerHTML=''; roster=[]; appendLog('Spawning teams...');
+  let p = playerPool.map(d=>makeUnit(d.name,d.maxHp,d.atk,d.spd,d.skills.map(x=>Object.assign({},x)) ));
+  let e = enemyPool.map(d=>makeUnit(d.name,d.maxHp,d.atk,d.spd,d.skills.map(x=>Object.assign({},x)) ));
+  p.forEach((u,i)=>{ u.team='player'; roster.push(u); placeUnitDOM(u,0,i); });
+  e.forEach((u,i)=>{ u.team='enemy'; roster.push(u); placeUnitDOM(u,1,i); });
+  renderRoster(); appendLog('Teams ready'); appendBattle('Teams spawned');
+}
+
+/* animation helpers */
+function showDamage(x,y,amt,heal=false){
+  const el=document.createElement('div'); el.className='floating '+(heal? 'num-heal':'num-damage');
+  el.style.left=(x+10)+'px'; el.style.top=(y+8)+'px'; el.innerText=(heal?'+':'-')+Math.abs(Math.round(amt));
+  document.body.appendChild(el); setTimeout(()=>el.remove(),900);
+}
+function screenShake(){
+  document.querySelector('.wrap').classList.add('shake'); setTimeout(()=>document.querySelector('.wrap').classList.remove('shake'),380);
+}
+function animateAttack(from,to,cb,fxPower=1){
+  const a=document.createElement('div'); a.className='attack-anim';
+  a.style.left=(from.x+60)+'px'; a.style.top=(from.y+28)+'px';
+  document.body.appendChild(a);
+  let steps=28, i=0;
+  let dx=(to.x+60-(from.x+60))/steps, dy=(to.y+28-(from.y+28))/steps;
+  let id=setInterval(()=>{ i++; a.style.left=(from.x+60+dx*i)+'px'; a.style.top=(from.y+28+dy*i)+'px';
+    if(i>=steps){ clearInterval(id); document.body.removeChild(a); if(cb) cb(); } }, Math.max(8,20/speed));
+}
+
+/* damage apply */
+function applyDamage(target,amt){
+  target.hp = clamp(target.hp - Math.round(amt), 0, target.maxHp);
+  if(target.hp<=0){ target.alive=false; appendBattle(`${target.name} defeated`); }
+  updateUI();
+}
+
+/* update UI globally */
+function updateUI(){
+  roster.forEach(u=>{
+    if(u.dom){
+      let hpEl=u.dom.querySelector('.hpval'); if(hpEl) hpEl.textContent=u.hp;
+      let fill = u.dom.querySelector('.hpbar .fill'); if(fill) fill.style.width = (u.hp/u.maxHp*100)+'%';
+      let energyEl = u.dom.querySelector('.energyVal'); if(energyEl) energyEl.textContent = u.energy;
+    }
+  });
+  renderRoster();
+  showSelected();
+}
+
+/* choose next actors by SPD */
+function nextQueue(){ return roster.filter(u=>u.alive).sort((a,b)=>b.spd - a.spd) }
+
+/* AI pick */
+function aiPick(unit){
+  // if queued skill exists and usable -> return
+  if(unit.queuedSkill && unit.energy >= unit.queuedSkill.cost && unit.queuedSkill.cdRemaining<=0) return unit.queuedSkill;
+  // choose skill by heuristic
+  let skills = unit.skills.slice();
+  // prefer heal if low HP
+  if(unit.hp/unit.maxHp < 0.45){
+    let heal = skills.find(s=>s.type==='heal'); if(heal && unit.energy>=heal.cost && heal.cdRemaining<=0) return heal;
+  }
+  // prefer area if many enemies alive
+  let enemyCount = roster.filter(r=>r.team!==unit.team && r.alive).length;
+  if(enemyCount>1){
+    let a = skills.find(s=>s.type==='area'); if(a && unit.energy>=a.cost && a.cdRemaining<=0) return a;
+  }
+  // fallback: best atk available
+  let atk = skills.filter(s=>s.type==='atk' && s.cdRemaining<=0 && unit.energy>=s.cost).sort((a,b)=>b.power-a.power)[0];
+  return atk || skills.find(s=>s.cdRemaining<=0 && unit.energy>=s.cost) || null;
+}
+
+/* run one action for actor */
+async function actorAction(actor){
+  if(!actor.alive) return;
+  // reduce any cooldowns gradually
+  actor.skills.forEach(s=>{ if(s.cdRemaining>0) s.cdRemaining = Math.max(0, s.cdRemaining - 1); });
+  // regen energy small
+  actor.energy = clamp(actor.energy + Math.floor(actor.maxEnergy*0.08),0,actor.maxEnergy);
+
+  let sk = null;
+  if(actor.team==='player'){
+    sk = actor.queuedSkill || aiPick(actor); // allow queued skill
+  } else {
+    sk = aiPick(actor);
+  }
+  if(!sk){ appendLog(`${actor.name} waits (no skill)`); return; }
+
+  // mark used queuedSkill
+  if(actor.queuedSkill && actor.queuedSkill.id === sk.id) actor.queuedSkill = null;
+
+  // find targets
+  let targets = roster.filter(r=>r.team !== actor.team && r.alive);
+  if(sk.type==='heal'){ targets = roster.filter(r=>r.team === actor.team && r.alive); }
+  if(!targets.length) return;
+
+  // choose target(s)
+  let target = targets[rnd(0,targets.length-1)];
+
+  appendLog(`${actor.name} uses ${sk.name} -> ${target.name}`);
+  // SFX + animation style by skill type
+  if(sk.type==='atk'){
+    // cinematic: slow motion briefly for heavy attacks
+    if(sk.power>=1.6){ // heavy
+      // slow time (reduce speed temporarily)
+      let oldSpeed = speed; speed = Math.max(0.4, speed*0.6); setTimeout(()=>{ speed = oldSpeed; }, 480);
+      sfxCrit(); screenShake();
+    } else {
+      sfxBeep(900 + rnd(-80,80),0.06,'sawtooth',0.08);
+    }
+    // animate projectile
+    animateAttack(actor,target,()=>{
+      // damage calc
+      let crit = Math.random() < 0.09;
+      let dmg = actor.atk * sk.power * (crit?1.7:1) * (1 + (Math.random()*0.12 - 0.06));
+      if(crit) appendLog('Critical!');
+      applyDamage(target, dmg * (sk.fxPower || 1));
+      showDamage(target.x+20, target.y, Math.round(dmg), false);
+      if(crit) sfxCrit(); else sfxExplosion();
+    }, sk.fxPower);
+  } else if(sk.type==='area'){
+    sfxBeep(520,0.06,'square',0.09);
+    // area: damage all enemies slightly
+    animateAttack(actor, target, ()=>{
+      let enemies = roster.filter(r=>r.team !== actor.team && r.alive);
+      enemies.forEach((en,idx)=>{
+        let dmg = actor.atk * sk.power * (1 + (Math.random()*0.2 - 0.1));
+        applyDamage(en, dmg);
+        showDamage(en.x+20,en.y,Math.round(dmg)); 
+      });
+      sfxExplosion();
+      screenShake();
+    }, sk.fxPower);
+  } else if(sk.type==='heal'){
+    sfxBeep(880,0.08,'sine',0.08);
+    animateAttack(actor,target,()=>{
+      let heal = actor.atk * sk.power * (0.9 + Math.random()*0.25);
+      target.hp = clamp(target.hp + Math.round(heal), 0, target.maxHp);
+      showDamage(target.x+20,target.y,Math.round(heal), true);
+      appendLog(`${actor.name} healed ${target.name} +${Math.round(heal)}`);
+    }, sk.fxPower);
+  }
+
+  // consume energy + set cooldown
+  actor.energy = clamp(actor.energy - sk.cost, 0, actor.maxEnergy);
+  sk.cdRemaining = sk.cooldown;
+  updateUI();
+  // small wait to let animation finish (depends on speed)
+  await new Promise(r=>setTimeout(r, Math.max(260, 460/speed)));
+}
+
+/* fight engine */
+async function engineLoop(){
+  document.getElementById('battleMode').innerText = 'Running';
+  while(running && !paused){
+    let queue = nextQueue();
+    for(let actor of queue){
+      if(!running || paused) break;
+      if(!actor.alive) continue;
+      await actorAction(actor);
+      // check victory
+      let left = roster.filter(u=>u.team==='player' && u.alive).length;
+      let right = roster.filter(u=>u.team==='enemy' && u.alive).length;
+      if(left===0 || right===0){ running=false; appendBattle(left>0? 'Player wins!':'Enemy wins!'); document.getElementById('battleMode').innerText='Finished'; break; }
+    }
+    // decrement cooldowns at round end
+    roster.forEach(u=>u.skills.forEach(s=>{ if(s.cdRemaining>0) s.cdRemaining = Math.max(0, s.cdRemaining - 1); }));
+    updateUI();
+    await new Promise(r=>setTimeout(r, 220 / speed));
+  }
+}
+
+/* UI Buttons */
+document.getElementById('spawnTeams').onclick = ()=>{ spawnTeams(); updateUI(); }
+document.getElementById('createPlayer').onclick = ()=>{
+  let s = playerPool[rnd(0,playerPool.length-1)]; let u = makeUnit(s.name,s.maxHp,s.atk,s.spd,s.skills.map(x=>Object.assign({},x)));
+  u.team='player'; roster.push(u); placeUnitDOM(u,0,roster.filter(r=>r.team==='player').length-1); renderRoster(); appendLog('Created player '+u.name);
+}
+document.getElementById('createEnemy').onclick = ()=>{
+  let s = enemyPool[rnd(0,enemyPool.length-1)]; let u = makeUnit(s.name,s.maxHp,s.atk,s.spd,s.skills.map(x=>Object.assign({},x)));
+  u.team='enemy'; roster.push(u); placeUnitDOM(u,1,roster.filter(r=>r.team==='enemy').length-1); renderRoster(); appendLog('Created enemy '+u.name);
+}
+document.getElementById('start').onclick = ()=>{
+  if(running){ appendLog('Already running'); return; }
+  if(roster.filter(x=>x.team==='player' && x.alive).length===0 || roster.filter(x=>x.team==='enemy' && x.alive).length===0){ appendLog('ต้องมีทั้ง 2 ฝั่งก่อน'); return; }
+  running=true; paused=false; engineLoop();
+}
+document.getElementById('pause').onclick = ()=>{ paused=!paused; document.getElementById('battleMode').innerText = paused? 'Paused': (running? 'Running':'Standby'); appendLog(paused? 'Paused':'Resume'); }
+document.getElementById('fast').onclick = ()=>{ speed = speed===1?3:1; document.getElementById('speedVal').innerText = speed+'x'; appendLog('Speed set '+speed+'x'); }
+document.getElementById('auto').onclick = function(){ this.classList.toggle('active'); autoMode = this.classList.contains('active'); appendLog('Auto: '+autoMode); }
+
+/* click on grid select */
+gridEl.addEventListener('click', (e)=>{
+  let clicked = roster.find(u=>{
+    if(!u.dom) return false;
+    let r = u.dom.getBoundingClientRect();
+    return (e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom);
+  });
+  if(clicked){ selected=clicked; showSelected(); highlight(clicked.id); appendLog('Selected '+clicked.name); }
+});
+
+/* Resize placement */
+window.addEventListener('resize', ()=>{
+  roster.filter(u=>u.team==='player').forEach((u,i)=>{ if(u.dom){ u.x=30+i*170; u.y=60+i*120; u.dom.style.left=u.x+'px'; u.dom.style.top=u.y+'px'; }});
+  roster.filter(u=>u.team==='enemy').forEach((u,i)=>{ if(u.dom){ u.x=gridEl.clientWidth - 190 - i*170; u.y=60+i*120; u.dom.style.left=u.x+'px'; u.dom.style.top=u.y+'px'; }});
+});
+
+/* init demo */
+spawnTeams(); updateUI(); appendLog('Loaded — click a unit, choose skill, then Start.');
+
+/* small tick to update cooldown UI periodically */
+setInterval(()=>{ roster.forEach(u=>u.skills.forEach(s=>{ if(s.cdRemaining>0) s.cdRemaining = Math.max(0, s.cdRemaining); })); updateUI(); }, 800);
+
+</script>
+</body>
+</html>
