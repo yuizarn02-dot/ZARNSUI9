@@ -1,0 +1,174 @@
+<!doctype html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v12 — Visual Pack (Mixed Characters)</title>
+<style>
+  :root{--bg:#050810;--panel:#071427;--muted:#9fb3c8;--accent:#7afcff}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#031023,#071428);color:#e6f7ff}
+  .wrap{max-width:1200px;margin:18px auto;padding:16px}
+  header{display:flex;align-items:center;gap:12px}
+  h1{margin:0;color:var(--accent)}
+  .grid{display:flex;gap:12px;margin-top:12px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;flex:1}
+  .avatar{width:120px;height:120px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:6px auto;background:linear-gradient(135deg,rgba(255,255,255,0.02),transparent)}
+  .btn{padding:8px 10px;border-radius:8px;background:#083246;border:1px solid rgba(255,255,255,0.03);color:#dff;cursor:pointer}
+  .muted{color:var(--muted);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .slot{width:160px;height:84px;border-radius:8px;background:rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center}
+  .skills{display:flex;gap:8px;flex-wrap:wrap}
+  .skills .card{min-width:120px}
+  footer{margin-top:12px;color:var(--muted)}
+  /* small responsive */
+  @media(max-width:900px){ .grid{flex-direction:column} .avatar{width:96px;height:96px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ZARNSUI v12 — Visual Pack (Mixed Characters)</h1>
+    <div style="margin-left:auto" class="muted">6 inline SVG avatars — mixed human/mecha/alien</div>
+  </header>  <div style="margin-top:12px" class="row">
+    <button class="btn" id="applyBtn">ใช้ตัวละคร 6 ตัวนี้กับเกม (โหลดในหน้าเดียว)</button>
+    <button class="btn" id="downloadBtn">ดาวน์โหลดไฟล์ (HTML เดียว)</button>
+  </div>  <div class="grid">
+    <div class="card">
+      <h3>ตัวอย่าง Avatar</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+        <div>
+          <div class="avatar" id="av1"> <!-- Corsair-X -->
+            <svg viewBox="0 0 120 120" width="100%" height="100%">
+              <defs>
+                <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#08f7ff"/><stop offset="1" stop-color="#7afcff"/></linearGradient>
+              </defs>
+              <rect width="120" height="120" rx="12" fill="#021828" />
+              <g transform="translate(10,10)">
+                <circle cx="50" cy="30" r="18" fill="url(#g1)" opacity="0.95"/>
+                <rect x="18" y="52" width="64" height="36" rx="8" fill="#072b3a" stroke="#084a5b"/>
+                <path d="M6 58 Q20 46 40 58" stroke="#0ff" stroke-width="2" fill="none" opacity="0.6"/>
+              </g>
+            </svg>
+          </div>
+          <div style="text-align:center;margin-top:6px">Corsair-X (Mecha)</div>
+        </div><div>
+      <div class="avatar" id="av2"> <!-- Shade-Δ -->
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" rx="12" fill="#0b0620" />
+          <g transform="translate(10,10)">
+            <ellipse cx="50" cy="34" rx="22" ry="14" fill="#4b1a7a" />
+            <rect x="24" y="48" width="52" height="34" rx="6" fill="#1a0b2a" stroke="#43106a"/>
+            <path d="M40 52 L60 46" stroke="#ff7aff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-top:6px">Shade-Δ (Human/Assassin)</div>
+    </div>
+
+    <div>
+      <div class="avatar" id="av3"> <!-- Tachyon-9 -->
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" rx="12" fill="#041021" />
+          <g transform="translate(12,12)">
+            <path d="M20 22 L44 14 L72 26 L56 54 L28 44 Z" fill="#0ff" opacity="0.12"/>
+            <circle cx="52" cy="36" r="16" fill="#7afcff" />
+            <rect x="18" y="62" width="68" height="28" rx="6" fill="#032034"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-top:6px">Tachyon-9 (Speedster)</div>
+    </div>
+
+    <div>
+      <div class="avatar" id="av4"> <!-- Warden-Ω -->
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" rx="12" fill="#08121a" />
+          <g transform="translate(8,8)">
+            <rect x="22" y="18" width="56" height="44" rx="8" fill="#2a4850" stroke="#12363f"/>
+            <circle cx="52" cy="74" r="14" fill="#2ecc71" />
+            <path d="M10 68 L28 56" stroke="#0ff" stroke-width="2"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-top:6px">Warden-Ω (Tank)</div>
+    </div>
+
+    <div>
+      <div class="avatar" id="av5"> <!-- Axiom-V -->
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" rx="12" fill="#07182a" />
+          <g transform="translate(10,10)">
+            <path d="M20 28 C38 8, 72 8, 90 28 C72 44, 38 44, 20 28" fill="#0b324d" />
+            <circle cx="55" cy="38" r="14" fill="#ffd363" opacity="0.92"/>
+            <rect x="26" y="62" width="58" height="22" rx="6" fill="#042033"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-top:6px">Axiom-V (Psi/Support)</div>
+    </div>
+
+    <div>
+      <div class="avatar" id="av6"> <!-- Drone-Z -->
+        <svg viewBox="0 0 120 120" width="100%" height="100%">
+          <rect width="120" height="120" rx="12" fill="#06121a" />
+          <g transform="translate(12,12)">
+            <polygon points="30,10 70,18 82,48 50,66 18,48" fill="#9ad3ff" opacity="0.18"/>
+            <circle cx="50" cy="36" r="12" fill="#aaffd6"/>
+            <rect x="20" y="58" width="60" height="22" rx="6" fill="#021826"/>
+          </g>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-top:6px">Drone-Z (Autobot)</div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:12px" class="muted">ภาพทั้งหมดเป็น SVG แบบฝัง (inline) — โหลดเร็ว และแก้ไขสี/ขนาดได้ทันที</div>
+</div>
+
+<div class="card">
+  <h3>วิธีใช้กับเกม (สองทาง)</h3>
+  <ol class="muted">
+    <li>ถ้าคุณใช้ไฟล์เกมเดียว (index.html) — คัดลอกส่วน SVG หรือแท็ก <code>&lt;svg&gt;</code> เหล่านี้ไปไว้ในส่วน <code>&lt;body&gt;</code> ของไฟล์เกม (ต้นเอกสาร) เป็น &lt;defs&gt; หรือเป็นภาพ avatar ที่เรียกใช้โดย id/class</li>
+    <li>หรือวางไฟล์นี้ทั้งไฟล์เป็น <code>zarnsui_v12_visual.html</code> และกดปุ่ม "ใช้ตัวละคร 6 ตัวนี้กับเกม" เพื่อให้โค้ดตัวอย่างฝังภาพลงในตัวเกม (ไฟล์นี้รวมตัวอย่างการเรียกใช้อยู่แล้ว)</li>
+  </ol>
+
+  <h4 style="margin-top:8px">โค้ดตัวอย่าง (เรียกใช้ avatar)</h4>
+  <pre class="muted">&lt;div class="avatar"&gt;&lt;img src="data:image/svg+xml;utf8,&lt;svg ...&gt;...&lt;/svg&gt;" alt="Corsair" /&gt;&lt;/div&gt;</pre>
+
+  <p class="muted">หรือใช้ inline &lt;svg&gt; โดยตรง (ปลอดภัยที่สุด — ไม่มี request ภายนอก)</p>
+</div>
+
+<div class="card">
+  <h3>ดาวน์โหลด & Deploy</h3>
+  <div class="muted">ไฟล์นี้สามารถเก็บเป็น HTML เดียวและอัปโหลดขึ้น GitHub Pages / Vercel ได้ทันที — ไม่ต้องมี assets เพิ่ม</div>
+  <div style="margin-top:8px"><button class="btn" id="copyHtml">คัดลอกโค้ด HTML ทั้งหมด</button></div>
+</div>
+
+  </div>  <footer>ต้องการให้ผมฝัง avatar เหล่านี้ลงในไฟล์เกม `zarnsuiv11` ของคุณเลยไหม? (ผมจะแก้ไฟล์ให้และอัปเดตใน Canvas)</footer>
+</div><script>
+// Simple actions: apply avatars to existing game by emitting event (user will ask to insert into game file)
+const applyBtn = document.getElementById('applyBtn');
+applyBtn.onclick = ()=>{
+  alert('ถ้าต้องการผมจะฝัง avatar ทั้ง 6 ลงในไฟล์เกมของคุณใน canvas — พิมพ์ "ฝัง" หรือ "ใส่ในเกม" เพื่อให้ผมอัปเดตไฟล์ให้เลย');
+}
+
+// copy full html (to clipboard) - helpful on browsers that allow
+const copyBtn = document.getElementById('copyHtml');
+copyBtn.onclick = async ()=>{
+  try{
+    await navigator.clipboard.writeText(document.documentElement.outerHTML);
+    alert('คัดลอก HTML ทั้งหน้าลงคลิปบอร์ดแล้ว — วางในไฟล์ .html ได้เลย');
+  }catch(e){ alert('เบราว์เซอร์ไม่อนุญาตคัดลอก - คุณสามารถบันทึกหน้าเป็น HTML ได้'); }
+}
+
+// download: create blob and prompt
+const downloadBtn = document.getElementById('downloadBtn');
+downloadBtn.onclick = ()=>{
+  const blob = new Blob([document.documentElement.outerHTML], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'zarnsui_v12_visual.html'; a.click(); URL.revokeObjectURL(url);
+}
+</script></body>
+</html>
