@@ -236,7 +236,7 @@ function createRandomEnemy(){
   ];
   const pick = pool[rand(0,pool.length-1)];
   enemyAI = makeUnit(pick[0],1,pick[1],pick[2],pick[3]);
-  appendBattle('Enemy loaded: '+enemyAI.name);
+  appendBattle('Enemy loadedg: '+enemyAI.name);
   renderEnemy();
   beep(440,0.04,0.04);
 };
