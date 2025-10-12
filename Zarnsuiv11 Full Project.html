@@ -1,0 +1,288 @@
+<!doctype html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v11 — Full (Wallet + Graphics + Deploy)</title>
+<style>
+  :root{--bg:#071021;--accent:#4dd0e1;--muted:#9aa7b2}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#041022,#07142a);color:#d8e6ef}
+  .wrap{max-width:1200px;margin:14px auto;padding:14px}
+  header{display:flex;align-items:center;gap:12px}
+  h1{color:var(--accent);margin:0}
+  .toolbar{margin-left:auto;display:flex;gap:8px}
+  .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;background:#07384a;color:#dff}
+  .panel{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;margin-top:12px}
+  .cols{display:grid;grid-template-columns:320px 1fr 360px;gap:12px}
+  .left,.center,.right{min-height:420px}
+  .unit-card{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+  .avatar{width:56px;height:56px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0b3450,#063a6a);font-weight:700}
+  .log{height:200px;overflow:auto;padding:8px;background:rgba(0,0,0,0.08);border-radius:8px}
+  .skill-row{display:flex;gap:8px;margin-top:8px}
+  .card{padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);cursor:pointer}
+  .selected{outline:2px solid rgba(77,208,225,0.18)}
+  pre{white-space:pre-wrap}
+  footer{margin-top:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ZARNSUI v11 — Full Prototype</h1>
+    <div class="toolbar">
+      <button id="connectWalletBtn" class="btn">Connect Wallet</button>
+      <button id="disconnectWalletBtn" class="btn">Disconnect</button>
+      <button id="deployHelp" class="btn">Deploy Guide</button>
+    </div>
+  </header>  <div class="panel cols">
+    <div class="left panel">
+      <h2>Profile & Wallet</h2>
+      <div class="unit-card">
+        <div class="avatar" id="avatar">AI</div>
+        <div>
+          <div><strong id="pName">No AI</strong></div>
+          <div id="pAddr" style="color:var(--muted);font-size:13px">No wallet</div>
+          <div style="margin-top:6px"><span id="pXP">XP: 0</span> · <span id="pEvo">Evo 0</span></div>
+        </div>
+      </div><div style="margin-top:10px">
+    <button id="createAI" class="btn">Create AI</button>
+    <button id="importPk" class="btn">Import Private Key</button>
+    <button id="exportPk" class="btn">Export (JSON)</button>
+  </div>
+
+  <h3 style="margin-top:12px">Wallet Info</h3>
+  <div id="walletInfo" style="font-size:13px;color:var(--muted)">Not connected</div>
+
+  <h3 style="margin-top:12px">Memory / Logs</h3>
+  <div id="mem" class="log">—</div>
+</div>
+
+<div class="center panel">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><strong>Arena / Modes</strong></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <label style="color:var(--muted);font-size:13px">Mode</label>
+      <select id="mode">
+        <option value="auto">Real-time Auto</option>
+        <option value="turn">Turn-based</option>
+        <option value="card">Card-board</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;display:flex;gap:12px">
+    <div style="flex:1">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button id="spawnTeams" class="btn">Spawn Teams</button>
+        <button id="start" class="btn">Start</button>
+        <button id="pause" class="btn">Pause</button>
+        <button id="fast" class="btn">Fast</button>
+      </div>
+
+      <div id="arena" style="height:360px;background:linear-gradient(180deg,#02111a,#081828);border-radius:8px;padding:8px;color:var(--muted);position:relative">
+        <!-- inline SVG background / animated particles could be here -->
+        <svg width="100%" height="100%" id="bgSVG"></svg>
+        <div id="arenaContent" style="position:absolute;left:12px;right:12px;top:12px;bottom:12px"></div>
+      </div>
+
+    </div>
+    <div style="width:320px">
+      <div>
+        <h3>Hand / Skill Deck</h3>
+        <div id="hand" class="skill-row"></div>
+        <div style="margin-top:8px"><button id="reshuffleHand" class="btn">Reshuffle</button></div>
+      </div>
+
+      <div style="margin-top:12px">
+        <h3>Battle Log</h3>
+        <div id="battleLog" class="log"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="right panel">
+  <h3>Deployment & Wallet</h3>
+  <div style="font-size:13px;color:var(--muted)">
+    This prototype includes wallet-connect hooks for Suiet / Sui-compatible wallets.
+  </div>
+  <pre id="deployText" style="background:rgba(0,0,0,0.06);padding:8px;border-radius:8px;margin-top:8px;">Click "Deploy Guide" for instructions.</pre>
+
+  <h3 style="margin-top:12px">Actions</h3>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <button id="claimOnChain" class="btn">Claim On-chain (demo)</button>
+    <button id="saveLocal" class="btn">Save AI (local)</button>
+  </div>
+
+</div>
+
+  </div>  <footer>Generated by ZARN + assistant — v11 (local prototype). See deploy guide for publishing.</footer>
+</div><script type="module">
+// ZARNSUI v11 full file (client-side prototype)
+// This file includes wallet-detection & multi-approach connect logic
+// IMPORTANT: This demo uses client-side keys for fallback. For production, never store unencrypted private keys in localStorage.
+
+// --- Utilities
+const rand = (min,max)=> Math.floor(Math.random()*(max-min+1))+min;
+const el = id => document.getElementById(id);
+function now(){ return new Date().toLocaleTimeString(); }
+function log(t){ el('battleLog').innerHTML = `[${now()}] ${t}\n` + el('battleLog').innerHTML; }
+
+// --- State
+let playerAI = null;
+let enemyAI = null;
+let hand = [];
+let connectedWallet = null; // {type:'suiet'|'sui', address:'0x...'}
+
+// --- Minimal AI factory
+function makeUnit(name,hp,atk,spd){ return { id:Math.random().toString(36).slice(2,9), name, hpMax:hp, hp, atk, spd, xp:0, evo:0, energy:100, traits:[] }; }
+
+// --- Hand / Skills
+const skillPool = [
+  {id:'EMP', name:'EMP Burst', type:'damage', power:16},
+  {id:'OVR', name:'Overclock', type:'buff', power:12},
+  {id:'RPR', name:'Repair', type:'heal', power:22},
+  {id:'BRT', name:'Burst', type:'damage', power:30},
+  {id:'SHD', name:'Shield', type:'buff', power:0},
+  {id:'RC', name:'Recall', type:'energy', power:28}
+];
+function drawHand(){ hand = []; const pool = skillPool.slice(); for(let i=0;i<3;i++){ const idx = rand(0,pool.length-1); hand.push(pool.splice(idx,1)[0]); } renderHand(); }
+function renderHand(){ const h = el('hand'); h.innerHTML=''; hand.forEach((c,i)=>{ const d=document.createElement('div'); d.className='card'; d.dataset.idx=i; d.innerHTML = `<strong>${c.name}</strong><div style="font-size:12px;color:#9aa7b2">${c.type} · ${c.power}</div>`; d.onclick=()=>{ document.querySelectorAll('#hand .card').forEach(x=>x.classList.remove('selected')); d.classList.add('selected'); hand.selected=c; log('Selected '+c.name); }; h.appendChild(d); }); }
+
+// --- Wallet connect (multi-approach)
+// This code attempts to connect to common Sui wallet providers. Wallet APIs differ; here we try several fallback approaches.
+async function connectWallet(){
+  // 1) Try Suiet extension exposed as window.suiet (if present)
+  if(window.suiet){
+    try{
+      const res = await window.suiet.connect();
+      // suiet.connect might return {address}
+      connectedWallet = { type: 'suiet', address: res?.address || res }; // tolerant
+      el('walletInfo').textContent = `Connected (suiet): ${connectedWallet.address}`;
+      log('Connected to Suiet extension: '+connectedWallet.address);
+      return;
+    }catch(e){ console.warn('suiet connect failed', e); }
+  }
+  // 2) Try window.sui (generic Sui Wallet adapter)
+  if(window.sui){
+    try{
+      // many Sui wallets implement .requestType or .connect
+      if(typeof window.sui.connect === 'function'){
+        await window.sui.connect();
+        // some wallets expose accounts
+        const accounts = window.sui?.account ? [window.sui.account] : (window.sui.getAccounts?.() || []);
+        const addr = accounts.length? accounts[0] : (window.sui.address || 'unknown');
+        connectedWallet = { type:'sui', address:addr };
+        el('walletInfo').textContent = `Connected (sui): ${addr}`;
+        log('Connected to Sui wallet: '+addr);
+        return;
+      }
+      // fallback try requestPermissions (some wallets)
+      if(typeof window.sui.requestPermissions === 'function'){
+        await window.sui.requestPermissions({});
+        // try to read selected address
+        const addr = window.sui?.account || window.sui?.address || 'unknown';
+        connectedWallet = { type:'sui', address:addr };
+        el('walletInfo').textContent = `Connected (sui): ${addr}`;
+        return;
+      }
+    }catch(e){ console.warn('sui connect failed', e); }
+  }
+
+  // 3) Fallback: ask user to paste private key (development-only)
+  const pk = prompt('No extension detected. Paste your PRIVATE KEY HEX here for test (dev only) or Cancel to abort');
+  if(pk){
+    // DO NOT use this in production
+    connectedWallet = { type:'local', pk };
+    const compressed = pk.length>12? pk.slice(0,6)+'...'+pk.slice(-6):pk;
+    el('walletInfo').textContent = `Local key loaded: ${compressed}`;
+    log('Loaded local private key (dev only)');
+    return;
+  }
+
+  alert('No wallet connected. Install Suiet or Sui wallet extension, or provide a private key (dev only).');
+}
+
+async function disconnectWallet(){ connectedWallet=null; el('walletInfo').textContent='Not connected'; log('Wallet disconnected'); }
+
+el('connectWalletBtn').addEventListener('click', ()=>{ connectWallet().catch(e=>{console.error(e); alert('Connect failed');}); });
+el('disconnectWalletBtn').addEventListener('click', ()=>{ disconnectWallet(); });
+
+// --- Create / spawn / UI
+el('createAI').addEventListener('click', ()=>{
+  playerAI = makeUnit('ZARN-' + rand(100,999), 100+rand(0,60), 18+rand(0,24), 12+rand(0,30));
+  playerAI.traits = [ 'Adaptive' ];
+  drawHand(); renderProfile(); renderTeams(); log('Created player AI ' + playerAI.name);
+});
+
+el('spawnTeams').addEventListener('click', ()=>{
+  if(!playerAI) { alert('Create AI first'); return; }
+  enemyAI = makeUnit('EN-' + rand(10,999), 80+rand(0,80), 14+rand(0,30), 10+rand(0,34));
+  renderTeams(); log('Spawned enemy ' + enemyAI.name);
+});
+
+el('reshuffleHand').addEventListener('click', ()=>{ drawHand(); log('Hand reshuffled'); });
+
+el('start').addEventListener('click', ()=>{ const m = el('mode').value; if(m==='auto') runAuto(); else runTurn(); });
+el('pause').addEventListener('click', ()=>{ running=false; log('Paused'); });
+el('fast').addEventListener('click', ()=>{ /* toggle speed */ });
+
+function renderProfile(){ if(!playerAI){ el('pName').textContent='No AI'; el('avatar').textContent='AI'; el('pAddr').textContent='No wallet'; el('pXP').textContent='XP: 0'; return; } el('pName').textContent = playerAI.name; el('avatar').textContent = playerAI.name.slice(0,3).toUpperCase(); el('pXP').textContent = 'XP: '+playerAI.xp; el('pEvo').textContent = 'Evo '+playerAI.evo; }
+function renderTeams(){ const p = el('playerUnits'); const e = el('enemyUnits'); p.innerHTML=''; e.innerHTML=''; if(playerAI){ const d=document.createElement('div'); d.className='unit-card'; d.innerHTML = `<div class='avatar'>${playerAI.name.slice(0,3)}</div><div><strong>${playerAI.name}</strong><div style='font-size:13px;color:${getComputedStyle(document.documentElement).getPropertyValue('--muted')}'>${playerAI.getStatText?.()||('HP:'+playerAI.hp) }</div></div>`; p.appendChild(d); }
+  if(enemyAI){ const d=document.createElement('div'); d.className='unit-card'; d.innerHTML = `<div class='avatar'>${enemyAI.name.slice(0,3)}</div><div><strong>${enemyAI.name}</strong><div style='font-size:13px;color:${getComputedStyle(document.documentElement).getPropertyValue('--muted')}'>HP:${enemyAI.hp}</div></div>`; e.appendChild(d); }
+}
+
+// Simple battle loops (auto / turn)
+let running=false;
+async function runAuto(){ if(!playerAI||!enemyAI) return alert('Need both sides'); running=true; log('Auto battle start'); while(running){ if(!playerAI||!enemyAI) break; // player's turn
+    // use selected card if any
+    const sel = hand.selected || null;
+    playerAction(sel);
+    if(checkEnd()) break;
+    // enemy action (simple)
+    enemyAction(); if(checkEnd()) break;
+    await new Promise(r=>setTimeout(r, 600)); }
+}
+function playerAction(skill){ if(!playerAI||!enemyAI) return; if(skill){ // apply effect
+    if(skill.type==='damage'){ enemyAI.hp -= skill.power + rand(0,6); log(`${playerAI.name} uses ${skill.name} → ${skill.power}`); }
+    if(skill.type==='heal'){ playerAI.hp = Math.min(playerAI.hpMax, playerAI.hp + skill.power); log(`${playerAI.name} heals ${skill.power}`); }
+    hand.selected = null; document.querySelectorAll('#hand .card').forEach(x=>x.classList.remove('selected'));
+  } else { // normal attack
+    const dmg = playerAI.atk + rand(-4,6); enemyAI.hp -= dmg; log(`${playerAI.name} attacks ${enemyAI.name} for ${dmg}`); }
+  renderTeams(); renderProfile(); }
+function enemyAction(){ if(!enemyAI||!playerAI) return; const dmg = enemyAI.atk + rand(-6,8); playerAI.hp -= dmg; log(`${enemyAI.name} attacks ${playerAI.name} for ${dmg}`); renderTeams(); renderProfile(); }
+function checkEnd(){ if(enemyAI && enemyAI.hp<=0){ running=false; log('Player wins!'); rewardPlayer(12); return true;} if(playerAI && playerAI.hp<=0){ running=false; log('Player lost.'); return true;} return false; }
+function runTurn(){ if(!playerAI||!enemyAI) return alert('Need both sides'); running=true; log('Turn-based start'); (async ()=>{ while(running){ playerAction(hand.selected); if(checkEnd()) break; await new Promise(r=>setTimeout(r,300)); enemyAction(); if(checkEnd()) break; await new Promise(r=>setTimeout(r,300)); } })(); }
+
+function rewardPlayer(xp){ if(!playerAI) return; playerAI.xp += xp; log('Reward +'+xp+' XP'); // evolve check
+  if(playerAI.xp >= 100*(playerAI.evo+1)){ playerAI.evo++; playerAI.hpMax = Math.round(playerAI.hpMax*1.12); playerAI.atk = Math.round(playerAI.atk*1.08); log('Evolved → Evo '+playerAI.evo); }
+  renderProfile(); renderTeams(); }
+
+// Claim placeholder: This is where you'd call Sui tx API or SDK
+el('claimOnChain').addEventListener('click', ()=>{
+  if(!connectedWallet) return alert('Connect wallet first');
+  // Demo only: show flow
+  log('Claiming reward on-chain (demo). Wallet: '+(connectedWallet.address||connectedWallet.type));
+  alert('Demo claim: In production this would sign & send a tx to Sui testnet.');
+});
+
+// Local save
+el('saveLocal').addEventListener('click', ()=>{ if(!playerAI) return alert('No AI'); localStorage.setItem('zarn_ai', JSON.stringify(playerAI)); log('Saved AI locally'); });
+
+// Export import private key (dev)
+el('importPk').addEventListener('click', ()=>{ const pk = prompt('Paste private key hex (dev only)'); if(pk){ connectedWallet = {type:'local', pk}; el('walletInfo').textContent = 'Local PK loaded'; log('Local PK loaded'); } });
+el('exportPk').addEventListener('click', ()=>{ if(!playerAI) return alert('No AI'); const blob = new Blob([JSON.stringify(playerAI,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='ai-'+playerAI.name+'.json'; a.click(); URL.revokeObjectURL(url); log('Exported AI JSON'); });
+
+// Deploy Help button shows instructions
+el('deployHelp').addEventListener('click', ()=>{
+  const text = `DEPLOY GUIDE:\n\n1) GitHub Pages (fast):\n - Create a repo, push this file as index.html to the repo root (or gh-pages branch).\n - In repository settings -> Pages: choose main branch (/root) or gh-pages.\n - Your site will be at https://<username>.github.io/<repo>/\n\n2) Vercel (recommended for modern features):\n - Install Vercel CLI or use the Vercel website.\n - Create a new project and import the repo. Set root to where index.html lives. Deploy.\n\n3) Assets: This prototype uses inline SVG. For custom sprites, place images in /public and reference them with relative URLs.\n\n4) Wallet + CORS notes:\n - When integrating @mysten/sui.js from CDN, some hosts may block raw github URLs. Use jsdelivr/unpkg CDN or host sui.js in repo.\n - For extension-based wallets, users must allow site access in the extension options.`;
+  el('deployText').textContent = text; alert('Deploy guide placed in panel.');
+});
+
+// init
+renderProfile(); drawHand();
+
+</script></body>
+</html>
