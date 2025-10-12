@@ -1,0 +1,242 @@
+<!doctype html>
+
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v13 — Violet Pulse (Full Visual Battle)</title>
+<style>
+  :root{
+    --bg:#060314; --panel:#0c0820; --muted:#9aa7b8; --accent:#b76cff; --accent-2:#6a3dff;
+    --good:#7ef08a; --danger:#ff6b6b;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:radial-gradient(700px 300px at 10% 10%, rgba(103,45,140,0.12), transparent), linear-gradient(180deg,#020214 0%, #060314 100%);color:#e8e9f2}
+  .wrap{max-width:1200px;margin:12px auto;padding:14px;display:grid;grid-template-columns:320px 1fr 360px;gap:12px}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));border-radius:12px;padding:12px;box-shadow:0 10px 30px rgba(40,10,60,0.25)}
+  h1{margin:0;color:var(--accent)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border:1px solid rgba(255,255,255,0.03);color:#0a0411;cursor:pointer}
+  .small{color:var(--muted);font-size:13px}
+  .avatar{width:80px;height:80px;border-radius:8px;background:linear-gradient(135deg,#06021a,#1b0033);display:flex;align-items:center;justify-content:center}
+  .unit-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .arena{height:420px;border-radius:10px;padding:12px;position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(107,45,140,0.06),rgba(0,0,0,0.06));}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%}
+  .slot{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-radius:8px;border:1px dashed rgba(255,255,255,0.02);display:flex;align-items:center;justify-content:center;position:relative}
+  .card{background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);padding:8px;border-radius:8px;cursor:pointer}
+  .hand{display:flex;gap:8px;margin-top:8px}
+  .log{height:160px;overflow:auto;background:rgba(0,0,0,0.05);padding:8px;border-radius:8px;color:var(--muted)}
+  .fx-hit{animation:fx-hit .36s ease}
+  @keyframes fx-hit{0%{transform:scale(1)}50%{transform:scale(0.98)}100%{transform:scale(1)}}
+  .attack-anim{position:absolute;z-index:9999;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffd3ff,#b76cff);box-shadow:0 8px 22px rgba(167,93,255,0.2);transform:translate(-50%,-50%)}
+  .floating{position:absolute;font-weight:800;text-shadow:0 6px 18px rgba(0,0,0,0.8);pointer-events:none}
+  .num-damage{color:var(--danger);animation:floatUp 900ms ease-out}
+  .num-heal{color:var(--good);animation:floatUp 900ms ease-out}
+  @keyframes floatUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-120px);opacity:0}}
+  footer{grid-column:1/4;margin-top:8px;color:var(--muted);text-align:center}
+  @media(max-width:980px){.wrap{grid-template-columns:1fr;padding:8px}.arena{height:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- left panel: profile / hand -->
+  <div class="panel">
+    <h1>ZARNSUI v13 — Violet Pulse</h1>
+    <div class="small">Mixed visuals (Human / Mecha / Alien). Theme: Violet Pulse. Offline single-file prototype.</div><div style="margin-top:12px">
+  <div class="unit-row">
+    <div class="avatar" id="profileAvatar">ZAR</div>
+    <div style="flex:1">
+      <div><strong id="profileName">No AI</strong></div>
+      <div class="small">XP: <span id="profileXP">0</span> · Evo: <span id="profileEvo">0</span></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:8px">
+    <button id="createAI" class="btn">Create AI</button>
+    <button id="exportAI" class="btn">Export</button>
+  </div>
+</div>
+
+<h3 style="margin-top:10px">Skill Deck (draw 3)</h3>
+<div id="hand" class="hand"></div>
+<div style="margin-top:8px;display:flex;gap:8px">
+  <button id="reshuffle" class="card">Reshuffle</button>
+  <button id="useCard" class="card">Use Selected</button>
+</div>
+
+<h3 style="margin-top:12px">Local Memory</h3>
+<div id="memory" class="log">—</div>
+
+  </div>  <!-- center: arena -->  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="controls">
+        <button id="spawnTeams" class="btn">Spawn Teams</button>
+        <button id="start" class="btn">Start</button>
+        <button id="pause" class="card">Pause</button>
+        <button id="fast" class="card">Fast</button>
+        <label class="small" style="margin-left:10px">Mode</label>
+        <select id="mode" style="margin-left:6px;padding:6px;border-radius:6px;background:transparent;color:#e8e9f2;border:1px solid rgba(255,255,255,0.03)">
+          <option value="auto">Real-time Auto</option>
+          <option value="turn">Turn-based</option>
+          <option value="card">Card-board</option>
+        </select>
+      </div>
+      <div class="small">Theme: Violet Pulse</div>
+    </div><div class="arena" id="arena">
+  <!-- background SVG grid -->
+  <svg width="100%" height="100%" style="position:absolute;left:0;top:0;z-index:0" id="bgsvg"></svg>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div style="margin-top:8px;display:flex;gap:8px">
+  <div style="flex:1"><h3>Battle Log</h3><div id="log" class="log"></div></div>
+  <div style="width:280px"><h3>Details</h3><div id="details" class="log"></div></div>
+</div>
+
+  </div>  <!-- right: controls / wallet -->  <div class="panel">
+    <h3>Controls & Wallet</h3>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button id="connect" class="btn">Connect Wallet</button>
+      <button id="claim" class="card">Claim (demo)</button>
+    </div>
+    <div class="small">Connected: <span id="conn">No</span></div><h3 style="margin-top:12px">Visual Pack</h3>
+<div class="small">6 inline avatars (SVG) — Mecha / Human / Alien mixed. Will be used as unit images.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+  <div class="card" id="v1">Corsair-X</div>
+  <div class="card" id="v2">Shade-Δ</div>
+  <div class="card" id="v3">Tachyon-9</div>
+  <div class="card" id="v4">Warden-Ω</div>
+  <div class="card" id="v5">Axiom-V</div>
+  <div class="card" id="v6">Drone-Z</div>
+</div>
+
+<h3 style="margin-top:12px">Export / Deploy</h3>
+<div style="display:flex;gap:8px;margin-top:6px">
+  <button id="download" class="btn">Download HTML</button>
+  <button id="deployGuide" class="card">Deploy Guide</button>
+</div>
+
+  </div>  <footer>ZARNSUI v13 — Violet Pulse • Single-file prototype. Want me to push this to GitHub Pages for you?</footer>
+</div><!-- Inline avatars definitions (SVG fragments) --><template id="avatars">
+  <!-- Corsair-X -->
+  <svg id="svg-corsair" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+    <rect width="160" height="160" rx="16" fill="#0b0720" />
+    <g transform="translate(20,20)">
+      <circle cx="50" cy="30" r="24" fill="#b76cff" opacity="0.98" />
+      <rect x="10" y="64" width="96" height="56" rx="10" fill="#1b0630" stroke="#4a1a6f" />
+    </g>
+  </svg>
+  <!-- Shade-Δ -->
+  <svg id="svg-shade" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#070318"/><g transform="translate(20,18)"><ellipse cx="52" cy="36" rx="26" ry="14" fill="#6a3dff"/><rect x="18" y="64" width="84" height="52" rx="8" fill="#12061a" stroke="#4b1a7a"/></g></svg>
+  <!-- Tachyon-9 -->
+  <svg id="svg-tachyon" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#030217"/><g transform="translate(18,18)"><circle cx="56" cy="36" r="20" fill="#9b6bff"/><path d="M10 74 L140 74" stroke="#6f3bff" stroke-width="2"/></g></svg>
+  <!-- Warden-Ω -->
+  <svg id="svg-warden" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#060218"/><g transform="translate(16,16)"><rect x="22" y="18" width="84" height="48" rx="8" fill="#22334a" stroke="#2d2a5d"/><circle cx="58" cy="84" r="14" fill="#7ef08a"/></g></svg>
+  <!-- Axiom-V -->
+  <svg id="svg-axiom" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#071025"/><g transform="translate(16,16)"><path d="M20 30 C40 8, 88 8, 108 30 C88 48, 40 48, 20 30" fill="#0b2d4a"/><circle cx="60" cy="40" r="16" fill="#ffd363"/></g></svg>
+  <!-- Drone-Z -->
+  <svg id="svg-drone" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#06121a"/><g transform="translate(18,18)"><polygon points="20,10 80,18 120,52 80,84 20,52" fill="#b6f0ff" opacity="0.12"/><circle cx="60" cy="46" r="12" fill="#afffed"/></g></svg>
+</template><script>
+// ZARNSUI v13 core script
+const rand = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const el = id=>document.getElementById(id);
+let player=null, enemy=null, running=false, speed=1;
+
+// load avatars to map
+const avatarTpl = document.getElementById('avatars').content;
+const avatars = {
+  corsair: avatarTpl.querySelector('#svg-corsair').outerHTML,
+  shade: avatarTpl.querySelector('#svg-shade').outerHTML,
+  tachyon: avatarTpl.querySelector('#svg-tachyon').outerHTML,
+  warden: avatarTpl.querySelector('#svg-warden').outerHTML,
+  axiom: avatarTpl.querySelector('#svg-axiom').outerHTML,
+  drone: avatarTpl.querySelector('#svg-drone').outerHTML
+};
+
+function makeUnit(name){
+  const p = [['Corsair-X',120,32,38],['Shade-Δ',88,46,52],['Tachyon-9',74,28,72],['Warden-Ω',140,24,22],['Axiom-V',110,36,40],['Drone-Z',80,44,48]][rand(0,5)];
+  return { id:Math.random().toString(36).slice(2,9), name:p[0], hpMax:p[1], hp:p[1], atk:p[2], spd:p[3], xp:0, evo:0, avatarKey: ['corsair','shade','tachyon','warden','axiom','drone'][rand(0,5)] };
+}
+
+function renderProfile(){ if(!player){ el('profileName').textContent='No AI'; el('profileAvatar').innerHTML='ZAR'; el('profileXP').textContent='0'; el('profileEvo').textContent='0'; return; }
+  el('profileName').textContent = player.name + ' • Lv'+(player.evo+1);
+  el('profileAvatar').innerHTML = avatars[player.avatarKey] || player.name.slice(0,3);
+  el('profileXP').textContent = player.xp;
+  el('profileEvo').textContent = player.evo;
+}
+
+function renderTeams(){ const grid=el('grid'); grid.innerHTML='';
+  // player slots left 3, enemy right 3
+  const left = [player]; const right = [enemy];
+  for(let i=0;i<3;i++){
+    const slot = document.createElement('div'); slot.className='slot';
+    if(left[i]){ const u=left[i]; slot.innerHTML = `<div style="text-align:center"><div style='width:60px;margin:auto'>${avatars[u.avatarKey]}</div><div style='font-weight:700'>${u.name}</div><div class='small'>HP ${u.hp}/${u.hpMax}</div></div>` }
+    grid.appendChild(slot);
+  }
+  for(let i=0;i<3;i++){
+    const slot = document.createElement('div'); slot.className='slot';
+    if(right[i]){ const u=right[i]; slot.innerHTML = `<div style="text-align:center"><div style='width:60px;margin:auto'>${avatars[u.avatarKey]}</div><div style='font-weight:700'>${u.name}</div><div class='small'>HP ${u.hp}/${u.hpMax}</div></div>` }
+    grid.appendChild(slot);
+  }
+}
+
+function drawHand(){ const pool = [ {id:'EMP',name:'EMP Burst',type:'damage',power:18},{id:'OVR',name:'Overclock',type:'buff',power:12},{id:'RPR',name:'Repair',type:'heal',power:22},{id:'BRT',name:'Burst',type:'damage',power:30},{id:'SHD',name:'Shield',type:'buff',power:0},{id:'RC',name:'Recall',type:'energy',power:28} ];
+  const hand=[]; const poolCopy = pool.slice(); for(let i=0;i<3;i++){ const idx=rand(0,poolCopy.length-1); hand.push(poolCopy.splice(idx,1)[0]); }
+  el('hand').innerHTML = '';
+  hand.forEach((c,i)=>{ const d = document.createElement('div'); d.className='card'; d.dataset.idx=i; d.innerHTML=`<strong>${c.name}</strong><div class='small'>${c.type} · ${c.power}</div>`; d.onclick=()=>{ document.querySelectorAll('#hand .card').forEach(x=>x.classList.remove('selected')); d.classList.add('selected'); hand.selected=c; }; el('hand').appendChild(d); });
+  el('memory').textContent = 'Hand drawn: '+hand.map(x=>x.name).join(', ');
+  window.currentHand = hand;
+}
+
+function spawnTeams(){ if(!player){ alert('Create AI first'); return; } enemy = makeUnit(); drawHand(); renderTeams(); log('Spawned enemy '+enemy.name); }
+
+function log(t){ el('log').innerHTML = `[${new Date().toLocaleTimeString()}] ${t}<br>` + el('log').innerHTML; }
+
+function applySkill(attacker, defender, skill){ if(!skill){ // normal attack
+    const dmg = Math.max(1, attacker.atk + rand(-4,6)); defender.hp = Math.max(0, defender.hp - dmg); log(`${attacker.name} attacks ${defender.name} for ${dmg}`); showDamage(defender,dmg,false); }
+  else{ if(skill.type==='damage'){ const dmg = Math.round(attacker.atk*0.6 + skill.power + rand(-4,6)); defender.hp = Math.max(0, defender.hp - dmg); log(`${attacker.name} uses ${skill.name} → ${dmg}`); showDamage(defender,dmg,false); }
+    if(skill.type==='heal'){ const heal = Math.round(skill.power + rand(0,6)); attacker.hp = Math.min(attacker.hpMax, attacker.hp + heal); log(`${attacker.name} uses ${skill.name} → +${heal}`); showDamage(attacker,heal,true); }
+    if(skill.type==='energy'){ attacker.xp += Math.round(skill.power/2); log(`${attacker.name} uses ${skill.name} → XP+${Math.round(skill.power/2)}`); }
+    if(skill.type==='buff'){ attacker.atk = Math.round(attacker.atk * 1.12); log(`${attacker.name} uses ${skill.name} → ATK buff`); }
+  }
+  renderTeams(); renderProfile(); }
+
+function showDamage(target,amt,heal=false){ // create floating number near target slot
+  const grid = el('grid'); const slots = grid.querySelectorAll('.slot'); let targetIdx = (target===player)?0:5; // crude
+  const rect = slots[targetIdx].getBoundingClientRect(); const x = rect.left + rect.width/2; const y = rect.top + rect.height/2;
+  const f = document.createElement('div'); f.className='floating '+(heal? 'num-heal':'num-damage'); f.style.left=(x)+'px'; f.style.top=(y)+'px'; f.innerText = (heal?'+':'-')+Math.round(amt); document.body.appendChild(f); setTimeout(()=>f.remove(),900);
+}
+
+async function runAuto(){ if(!player||!enemy) return alert('Need both sides'); running=true; log('Auto run'); while(running){ if(player.hp<=0||enemy.hp<=0) break; const order = [player, enemy].sort((a,b)=>b.spd - a.spd); for(const actor of order){ if(!running) break; if(actor.hp<=0) continue; const target = (actor===player)?enemy:player; const skill = (actor===player)? window.currentHand?.selected || null : null; applySkill(actor,target,skill); await new Promise(r=>setTimeout(r, 600/speed)); if(player.hp<=0||enemy.hp<=0){ running=false; break; } } }
+  const winner = (player.hp>0)?'player':'enemy'; log('Battle finished: '+winner); if(winner==='player'){ rewardPlayer(20); } }
+
+async function runTurn(){ if(!player||!enemy) return alert('Need both sides'); running=true; log('Turn-based run'); while(running){ // player
+    applySkill(player,enemy, window.currentHand?.selected || null); if(enemy.hp<=0) break; await new Promise(r=>setTimeout(r,300)); // enemy
+    applySkill(enemy,player,null); if(player.hp<=0) break; await new Promise(r=>setTimeout(r,300)); }
+  const winner=(player.hp>0)?'player':'enemy'; log('Battle finished: '+winner); if(winner==='player'){ rewardPlayer(16); } }
+
+function rewardPlayer(xp){ player.xp += xp; log('Player gained '+xp+' XP'); if(player.xp >= 100*(player.evo+1)){ player.evo++; player.atk = Math.round(player.atk*1.12); player.hpMax = Math.round(player.hpMax*1.15); player.hp = player.hpMax; log('Player evolved! Evo now '+player.evo); } renderProfile(); renderTeams(); }
+
+// download html
+el('download').addEventListener('click', ()=>{ const blob = new Blob([document.documentElement.outerHTML], {type:'text/html'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='zarnsui_v13_full.html'; a.click(); URL.revokeObjectURL(url); });
+
+// buttons
+el('createAI').addEventListener('click', ()=>{ player = makeUnit(); drawHand(); renderProfile(); renderTeams(); log('Created player '+player.name); el('memory').textContent = JSON.stringify(player); });
+el('spawnTeams').addEventListener('click', ()=>spawnTeams());
+el('start').addEventListener('click', ()=>{ const m = el('mode').value; if(m==='auto') runAuto(); else if(m==='turn') runTurn(); else runAuto(); });
+el('reshuffle').addEventListener('click', ()=>{ drawHand(); });
+el('connect').addEventListener('click', async ()=>{ // simple wallet detection
+  if(window.suiet){ try{ await window.suiet.connect(); el('conn').textContent = 'Suiet'; log('Connected Suiet'); return; }catch(e){} }
+  if(window.sui){ try{ await window.sui.connect(); el('conn').textContent = 'Sui'; log('Connected Sui'); return; }catch(e){} }
+  const pk = prompt('No extension detected. Paste private key for DEV use (cancel to abort)'); if(pk){ el('conn').textContent = 'Local PK'; window.localKey = pk; log('Loaded local PK (dev)'); }
+});
+el('claim').addEventListener('click', ()=>{ if(!player) return alert('No player'); if(!window.localKey && !window.suiet && !window.sui){ alert('Connect wallet first (or use dev PK)'); return; } log('Claim on-chain flow (demo) — integrate Sui tx here'); alert('Claim demo: implement Sui tx with @mysten/sui.js'); });
+
+// background grid svg
+function makeGrid(){ const svg = el('bgsvg'); svg.innerHTML = '';
+  const w = svg.clientWidth || 800; const h = svg.clientHeight || 400; const cols=20; const rows=10; for(let i=0;i<cols;i++){ const x = i*(w/cols); const line = document.createElementNS('http://www.w3.org/2000/svg','line'); line.setAttribute('x1',x); line.setAttribute('y1',0); line.setAttribute('x2',x); line.setAttribute('y2',h); line.setAttribute('stroke','#2a103b'); line.setAttribute('stroke-width','0.6'); svg.appendChild(line); }
+}
+window.addEventListener('resize', makeGrid); makeGrid();
+
+// init
+drawHand(); renderProfile(); renderTeams(); log('ZARNSUI v13 loaded — Violet Pulse');
+</script></body>
+</html>
