@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v9 — Training Mode (Cyberpunk)</title>
+<style>
+  :root{
+    --bg:#071026;
+    --panel:#0f1724;
+    --neon1:#08f7ff;
+    --neon2:#ff3cac;
+    --muted:#9aa6b2;
+    --accent:#7afcff;
+  }
+  html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;}
+  body{
+    background: radial-gradient(ellipse at 20% 10%, rgba(8,247,255,0.06), transparent 8%),
+                radial-gradient(ellipse at 80% 90%, rgba(255,60,172,0.04), transparent 10%),
+                var(--bg);
+    color:#dbeafe;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{
+    max-width:1200px;
+    margin:24px auto;
+    padding:20px;
+    display:grid;
+    grid-template-columns:320px 1fr;
+    gap:18px;
+  }
+
+  /* left panel */
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+    border:1px solid rgba(255,255,255,0.03);
+    border-radius:12px;
+    padding:16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  h1{font-size:18px;margin:0 0 8px;color:var(--neon1); text-shadow:0 0 10px rgba(8,247,255,0.06);}
+  h2{font-size:14px;margin:6px 0;color:var(--neon2)}
+  .muted{color:var(--muted);font-size:13px}
+
+  .controls button{
+    background:linear-gradient(90deg, rgba(122,252,255,0.06), rgba(255,60,172,0.04));
+    border:1px solid rgba(255,255,255,0.06);
+    color:#e6f7ff;
+    padding:10px 12px;border-radius:8px;
+    margin-right:8px;cursor:pointer;
+  }
+  .controls .primary{background:linear-gradient(90deg,var(--neon1),var(--neon2)); color:#001; font-weight:700;}
+  .controls .danger{background:transparent;border:1px dashed rgba(255,255,255,0.04); color:var(--muted)}
+
+  /* center area */
+  .arena{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+  }
+  .unit-card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+    border:1px solid rgba(255,255,255,0.03);
+    padding:12px;border-radius:10px;
+    min-height:84px; position:relative;
+  }
+  .unit-card .name{font-weight:700;color:var(--neon1)}
+  .unit-card .meta{font-size:12px;color:var(--muted);margin-top:6px}
+  .stat{
+    display:flex;gap:8px;margin-top:10px;
+  }
+  .bar{
+    height:8px;background:rgba(255,255,255,0.04);border-radius:8px;overflow:hidden;
+  }
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--neon1),var(--neon2));}
+
+  .log{
+    background:rgba(0,0,0,0.2);
+    border-radius:8px;padding:12px;height:180px;overflow:auto;font-size:13px;color:#cfefff;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+
+  .small{font-size:12px;color:var(--muted)}
+  .ai-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .ai-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01)}
+  .ai-row .name{flex:1;font-weight:700}
+  .btn-sm{padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:var(--muted);}
+
+  footer{margin-top:12px;color:var(--muted);font-size:12px;text-align:center}
+  /* responsive */
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr; padding:10px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- left: manager -->
+  <div class="card">
+    <h1>ZARNSUI v9 — Training Mode</h1>
+    <div class="muted">Cyberpunk AI Evolution — ฝึก AI เก็บ XP/Level บันทึกในเครื่อง</div>
+
+    <div style="margin-top:12px" class="controls">
+      <button id="btnCreate" class="primary">สร้าง AI ใหม่</button>
+      <button id="btnSpawn3">สุ่ม 3 ตัว</button>
+      <button id="btnClear" class="danger">ลบทั้งหมด</button>
+    </div>
+
+    <h2>รายชื่อ AI</h2>
+    <div id="aiList" class="ai-list"></div>
+
+    <h2 style="margin-top:10px">สถิติรวม</h2>
+    <div class="small">AI ทั้งหมด: <span id="statCount">0</span></div>
+    <div class="small">Avg Level: <span id="statAvg">0</span></div>
+
+    <footer>เก็บข้อมูลไว้ที่ localStorage — ทดลองเทรน แล้ว export private key เพื่อใช้ออ น-เชนภายหลัง</footer>
+  </div>
+
+  <!-- right: arena -->
+  <div class="card arena">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <button id="btnTrainSelected" class="primary">เทรนตัวที่เลือก</button>
+        <button id="btnAutoTrain" title="เทรนซ้ำๆ อัตโนมัติ">Auto Train ×10</button>
+        <button id="btnExportAll">Export (JSON)</button>
+      </div>
+      <div class="small">Mode: <strong>Training (local)</strong></div>
+    </div>
+
+    <div style="display:flex;gap:12px;">
+      <div style="flex:1">
+        <h2>AI ในสนาม</h2>
+        <div id="grid" class="grid"></div>
+      </div>
+      <div style="width:360px">
+        <h2>Console Log</h2>
+        <div id="log" class="log"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="btnClearLog" class="btn-sm">ล้าง Log</button>
+          <button id="btnClaimLocal" class="btn-sm">Claim Reward (Local)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  ZARNSUI v9 - Training Mode
+  - store AI list in localStorage (key = 'zarnsui_v9_ai')
+  - each AI: { id, name, hp, atk, spd, xp, lvl, energy, createdAt }
+  - simple training: small fight against dummy -> award xp, may level up
+*/
+
+const STORAGE_KEY = 'zarnsui_v9_ai';
+const logEl = document.getElementById('log');
+const grid = document.getElementById('grid');
+const aiListEl = document.getElementById('aiList');
+const statCount = document.getElementById('statCount');
+const statAvg = document.getElementById('statAvg');
+
+let ais = loadAIs();     // array of AI objects
+let selectedAIId = null; // last selected for training
+
+// helper: random name parts (cyberpunk)
+const namePool = ["Corsair","Tachyon","Glaive","Shade","Sentinel","Warden","Pulse","Neon","Hex","Vanta","Axiom","Nyx"];
+const suffix = ["MK-I","X","V2","Prime","Omega","R-7","Δ"];
+
+// utility
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function appendLog(txt, cls=""){ const time = new Date().toLocaleTimeString(); logEl.innerHTML = `<div${cls?(' class="'+cls+'"'):''}>[${time}] — ${txt}</div>` + logEl.innerHTML; }
+
+// load / save
+function loadAIs(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    return JSON.parse(raw) || [];
+  }catch(e){ console.error(e); return [];}
+}
+function saveAIs(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(ais)); }
+
+// create AI
+function createAI(){
+  const pick = namePool[rand(0,namePool.length-1)];
+  const s = suffix[rand(0,suffix.length-1)];
+  const name = `${pick} ${s}`;
+  // stats random within cyberpunk-ish range
+  const hp = rand(60,140);
+  const atk = rand(18,48);
+  const spd = rand(12,48);
+  const ai = {
+    id: uid(),
+    name,
+    hp,
+    atk,
+    spd,
+    xp: 0,
+    lvl: 1,
+    energy: 100,
+    createdAt: Date.now()
+  };
+  ais.push(ai);
+  saveAIs();
+  appendLog(`Created AI: ${name} (HP:${hp} ATK:${atk} SPD:${spd})`);
+  renderAll();
+  return ai;
+}
+
+// spawn multiple
+function spawnN(n){
+  for(let i=0;i<n;i++) createAI();
+}
+
+// render helpers
+function renderAll(){
+  renderAIList();
+  renderGrid();
+  renderStats();
+}
+function renderStats(){
+  statCount.innerText = ais.length;
+  if(ais.length===0) statAvg.innerText='—';
+  else {
+    const avg = (ais.reduce((s,a)=>s+a.lvl,0)/ais.length).toFixed(2);
+    statAvg.innerText = avg;
+  }
+}
+function renderAIList(){
+  aiListEl.innerHTML = '';
+  if(ais.length===0){ aiListEl.innerHTML = '<div class="small muted">ยังไม่มี AI สร้างขึ้น</div>'; return; }
+  ais.forEach(ai=>{
+    const row = document.createElement('div'); row.className='ai-row';
+    const nm = document.createElement('div'); nm.className='name'; nm.innerText = ai.name;
+    const info = document.createElement('div'); info.className='small'; info.innerText = `LV ${ai.lvl} • XP ${ai.xp}`;
+    const btnTrain = document.createElement('button'); btnTrain.className='btn-sm'; btnTrain.innerText = 'เทรน';
+    const btnExport = document.createElement('button'); btnExport.className='btn-sm'; btnExport.innerText='Export';
+    const btnDel = document.createElement('button'); btnDel.className='btn-sm'; btnDel.innerText='ลบ';
+    btnTrain.onclick = ()=>{ selectedAIId = ai.id; trainAIById(ai.id, 1); };
+    btnExport.onclick = ()=>{ navigator.clipboard?.writeText(JSON.stringify(ai, null, 2)); appendLog('Exported AI to clipboard.'); };
+    btnDel.onclick = ()=>{ if(confirm('ลบ AI นี้?')){ ais = ais.filter(x=>x.id!==ai.id); saveAIs(); renderAll(); appendLog('Deleted: '+ai.name);} };
+    row.appendChild(nm); row.appendChild(info); row.appendChild(btnTrain); row.appendChild(btnExport); row.appendChild(btnDel);
+    aiListEl.appendChild(row);
+  });
+}
+
+function renderGrid(){
+  grid.innerHTML = '';
+  // show up to 9 AI in grid: choose top by level then random
+  const display = ais.slice().sort((a,b)=>b.lvl-a.lvl).slice(0,9);
+  display.forEach(ai=>{
+    const c = document.createElement('div'); c.className='unit-card';
+    c.innerHTML = `<div class="name">${ai.name} <span style="float:right;color:var(--muted);font-weight:600">LV ${ai.lvl}</span></div>
+                   <div class="meta">HP ${ai.hp} • ATK ${ai.atk} • SPD ${ai.spd}</div>
+                   <div class="stat"><div style="flex:1"><div class="bar"><i style="width:${Math.min(100,ai.energy)}%"></i></div></div>
+                   <div style="width:50px;text-align:right;color:var(--muted)">${ai.xp} XP</div></div>`;
+    c.onclick = ()=>{ selectedAIId = ai.id; appendLog('Selected: '+ai.name); highlightSelected(ai.id); };
+    c.id = 'card-'+ai.id;
+    grid.appendChild(c);
+  });
+  highlightSelected(selectedAIId);
+}
+
+function highlightSelected(id){
+  document.querySelectorAll('[id^=card-]').forEach(el=>el.style.boxShadow='none');
+  if(!id) return;
+  const el = document.getElementById('card-'+id); if(el) el.style.boxShadow = '0 0 18px rgba(122,252,255,0.14)';
+}
+
+// training simulation (simple)
+function trainAIById(id, rounds=1){
+  const ai = ais.find(a=>a.id===id);
+  if(!ai){ appendLog('AI ไม่พบ'); return; }
+  for(let r=0;r<rounds;r++){
+    // dummy opponent difficulty scales with ai.lvl
+    const dummyHP = Math.max(20, Math.round(ai.hp * (0.25 + Math.random()*0.6)));
+    const dummyATK = Math.max(5, Math.round(ai.atk * (0.25 + Math.random()*0.6)));
+    const dummySPD = Math.max(5, Math.round(ai.spd * (0.25 + Math.random()*0.6)));
+
+    // quick fight simulation: compare stats influenced by randomness
+    const playerScore = ai.atk * (1 + Math.random()*0.6) + ai.spd * (0.5 + Math.random()*0.6) + ai.hp*0.2 * Math.random();
+    const dummyScore = dummyATK * (1 + Math.random()*0.6) + dummySPD * (0.5 + Math.random()*0.6) + dummyHP*0.2 * Math.random();
+
+    let gainedXP = 0;
+    if(playerScore >= dummyScore){
+      gainedXP = Math.round(5 + Math.random()*12 + ai.lvl*1.4);
+      appendLog(`${ai.name} ฝึกสำเร็จ +${gainedXP} XP`);
+    } else {
+      // partial XP
+      gainedXP = Math.round(2 + Math.random()*6);
+      appendLog(`${ai.name} ฝึก (ล้มเหลว) +${gainedXP} XP`);
+    }
+
+    // energy consumption
+    ai.energy = Math.max(0, ai.energy - rand(6,15));
+    ai.xp += gainedXP;
+
+    // level up threshold: 50 * lvl
+    while(ai.xp >= xpForLevel(ai.lvl+1)){
+      ai.lvl += 1;
+      ai.xp = ai.xp - xpForLevel(ai.lvl);
+      // small stat increases
+      ai.hp += rand(2,6);
+      ai.atk += rand(1,4);
+      ai.spd += rand(1,3);
+      // give energy refill a bit
+      ai.energy = Math.min(100, ai.energy + 20);
+      appendLog(`🎉 ${ai.name} เลเวลอัพ -> LV ${ai.lvl}! (HP+ / ATK+ / SPD+)`);
+    }
+
+    // tiny passive regen
+    ai.energy = Math.min(100, ai.energy + rand(1,3));
+  }
+  saveAIs(); renderAll();
+}
+
+// XP formula
+function xpForLevel(l){ return 30 + l * 50; }
+
+// UI button hookups
+document.getElementById('btnCreate').onclick = ()=>createAI();
+document.getElementById('btnSpawn3').onclick = ()=>spawnN(3);
+document.getElementById('btnClear').onclick = ()=>{
+  if(confirm('ลบ AI ทั้งหมดจาก localStorage และหน้าจอ?')){ ais=[]; saveAIs(); renderAll(); appendLog('ลบ AI ทั้งหมด'); }
+};
+document.getElementById('btnClearLog').onclick = ()=>{ logEl.innerHTML=''; appendLog('Log cleared'); };
+document.getElementById('btnTrainSelected').onclick = ()=>{
+  if(!selectedAIId){ alert('โปรดเลือก AI ตัวใดตัวหนึ่งจากหน้า AI ในสนามหรือรายการ'); return; }
+  trainAIById(selectedAIId,1);
+};
+document.getElementById('btnAutoTrain').onclick = async ()=>{
+  if(!selectedAIId){ alert('เลือก AI ก่อน'); return; }
+  appendLog('เริ่ม AutoTrain ×10...');
+  for(let i=0;i<10;i++){
+    trainAIById(selectedAIId,1);
+    await new Promise(r=>setTimeout(r,140));
+  }
+  appendLog('AutoTrain สิ้นสุด');
+};
+document.getElementById('btnExportAll').onclick = ()=>{
+  const txt = JSON.stringify(ais, null, 2);
+  navigator.clipboard?.writeText(txt).then(()=>appendLog('Exported all AI (copied to clipboard)'));
+};
+document.getElementById('btnClaimLocal').onclick = ()=>{
+  // reward local: count how many trainings and give token (stored in localStorage)
+  const key = 'zarnsui_v9_local_token';
+  const v = parseInt(localStorage.getItem(key)||'0',10);
+  localStorage.setItem(key, (v+1).toString());
+  appendLog('Local reward claimed: +1 token (stored locally). Total: '+(v+1));
+};
+
+// initial render
+renderAll();
+appendLog('ZARNSUI v9 (Training) loaded — สร้าง AI แล้วลองเทรนได้เลย.');
+
+// Extra helpers for dev: allow import JSON via paste
+window.addEventListener('paste', (e)=>{
+  try{
+    const txt = (e.clipboardData || window.clipboardData).getData('text');
+    if(txt && txt.trim().startsWith('[')){
+      const parsed = JSON.parse(txt);
+      if(Array.isArray(parsed)){
+        ais = ais.concat(parsed.map(x=>({ id: uid(), ...x })));
+        saveAIs(); renderAll();
+        appendLog('Imported AI list via paste.');
+      }
+    }
+  }catch(err){}
+});
+
+</script>
+</body>
+</html>
