@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZARNSUI v14.1 — AI Battle Evolution Edition</title>
+<style>
+:root{--bg:#060314;--muted:#9aa7b8;--accent:#b76cff;}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:radial-gradient(700px 300px at 10% 10%, rgba(103,45,140,0.12), transparent), linear-gradient(180deg,#020214,#060314);color:#e8e9f2}
+.wrap{max-width:1100px;margin:12px auto;padding:12px;display:grid;grid-template-columns:300px 1fr 320px;gap:12px}
+.panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:10px;padding:12px}
+h1{margin:0;color:var(--accent)}
+.small{color:var(--muted);font-size:13px}
+.btn{padding:8px 10px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#6a3dff);border:0;color:#07040a;cursor:pointer}
+.arena{height:520px;border-radius:10px;padding:12px;position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(107,45,140,0.06),rgba(0,0,0,0.06));}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:100%}
+.slot{background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border-radius:8px;border:1px dashed rgba(255,255,255,0.02);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+.hpbar{width:100%;height:10px;background:rgba(255,255,255,0.04);border-radius:8px;overflow:hidden;margin-top:6px}
+.hpfill{height:100%;background:linear-gradient(90deg,#ffd363,#b76cff);width:100%;transition:width 300ms}
+.log{height:180px;overflow:auto;background:rgba(0,0,0,0.05);padding:8px;border-radius:8px;color:var(--muted)}
+.card{background:linear-gradient(90deg, rgba(255,255,255,0.01), transparent);padding:8px;border-radius:8px;cursor:pointer}
+.hand{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.floating{position:absolute;font-weight:800;text-shadow:0 6px 18px rgba(0,0,0,0.8);pointer-events:none}
+.num-damage{color:#ff6b6b;animation:floatUp 900ms ease-out}
+.num-heal{color:#7ef08a;animation:floatUp 900ms ease-out}
+@keyframes floatUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-80px);opacity:0}}
+footer{grid-column:1/4;text-align:center;color:var(--muted);margin-top:8px}
+@media(max-width:980px){.wrap{grid-template-columns:1fr;padding:8px}.arena{height:420px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>ZARNSUI v14.1</h1>
+    <div class="small">Mode: Mixed (Player picks 1 card each round + Auto). Theme: Violet Grid.</div>
+    <hr/>
+    <div style="margin-top:8px">
+      <button id="createAI" class="btn">Create Player AI</button>
+      <button id="spawnEnemy" class="btn">Spawn Enemy</button>
+      <button id="downloadSave" class="btn">Download Save</button>
+    </div>
+
+    <h3 style="margin-top:12px">Hand (เลือก 1)</h3>
+    <div id="hand" class="hand"></div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <button id="useCard" class="card">ใช้การ์ดที่เลือก</button>
+      <button id="reshuffle" class="card">สุ่มใหม่</button>
+    </div>
+
+    <h3 style="margin-top:12px">โปรไฟล์ผู้เล่น</h3>
+    <div id="profile" style="display:flex;gap:8px;align-items:center">
+      <div id="pImg" style="width:80px;height:80px;border-radius:8px;background:#071026"></div>
+      <div><div id="pName" style="font-weight:700">No AI</div><div class="small">XP: <span id="pXP">0</span> · Lv: <span id="pLv">0</span></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <button id="start" class="btn">Start Battle</button>
+        <button id="pause" class="card">Pause</button>
+        <button id="fast" class="card">Fast</button>
+      </div>
+      <div class="small">Violet Grid • Mixed Play</div>
+    </div>
+
+    <div class="arena" id="arena">
+      <svg id="bg" width="100%" height="100%" style="position:absolute;left:0;top:0;z-index:0"></svg>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <div style="flex:1"><h3>Battle Log</h3><div id="log" class="log"></div></div>
+      <div style="width:280px"><h3>Details</h3><div id="details" class="log"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Controls & Save</h3>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button id="saveLocal" class="btn">Save to local</button>
+      <button id="loadLocal" class="card">Load</button>
+    </div>
+
+    <h3>Avatars</h3>
+    <div id="avatars" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+
+    <h3 style="margin-top:12px">Game Settings</h3>
+    <div class="small">Mode: Mixed (Player chooses 1 card per tick; remainder auto)</div>
+  </div>
+</div>
+
+<footer>ZARNSUI v14.1 — Violet Grid • Mixed auto + player control • HP bars shown</footer>
+
+<script>
+// ---------- embedded assets (data URIs) ----------
+const assets = {
+  "corsair": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_CORSAIR",
+  "tachyon": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_TACHYON",
+  "glaive": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_GLAIVE",
+  "shade": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_SHADE",
+  "sentinel": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_SENTINEL",
+  "warden": "data:image/png;base64,REPLACE_WITH_IMAGE_BASE64_WARDEN"
+};
+// If your images are separate files, change assets values to relative paths like "./img/corsair.png"
+
+// ---------- helper ----------
+const el = id => document.getElementById(id);
+function now(){ return new Date().toLocaleTimeString(); }
+function log(msg){ el('log').innerHTML = `[${now()}] ${msg}<br>` + el('log').innerHTML; }
+function details(msg){ el('details').innerHTML = msg + '<br>' + el('details').innerHTML; }
+
+// ---------- templates ----------
+const templates = [
+  {"id":"corsair","name":"Corsair","hp":100,"atk":22,"spd":22,"growth":{"hp":1.06,"atk":1.03,"spd":1.02}},
+  {"id":"tachyon","name":"Tachyon","hp":120,"atk":26,"spd":18,"growth":{"hp":1.07,"atk":1.04,"spd":1.02}},
+  {"id":"glaive","name":"Glaive","hp":90,"atk":36,"spd":34,"growth":{"hp":1.05,"atk":1.06,"spd":1.04}},
+  {"id":"shade","name":"Shade","hp":70,"atk":48,"spd":40,"growth":{"hp":1.04,"atk":1.08,"spd":1.05}},
+  {"id":"sentinel","name":"Sentinel","hp":110,"atk":20,"spd":30,"growth":{"hp":1.06,"atk":1.03,"spd":1.03}},
+  {"id":"warden","name":"Warden","hp":130,"atk":24,"spd":18,"growth":{"hp":1.08,"atk":1.03,"spd":1.02}}
+];
+
+// ---------- utilities ----------
+function makeUnitFromTemplate(t){
+  return { templateId:t.id, name:t.name, hpMax:t.hp, hp:t.hp, atk:t.atk, spd:t.spd, level:1, xp:0, growth:t.growth, avatarKey:t.id };
+}
+function drawHand(){
+  const pool = [
+    {id:'EMP',name:'EMP Burst',type:'damage',power:18},
+    {id:'OVR',name:'Overclock',type:'buff',power:12},
+    {id:'RPR',name:'Repair',type:'heal',power:22},
+    {id:'BRT',name:'Burst',type:'damage',power:30},
+    {id:'SHD',name:'Shield',type:'buff',power:0},
+    {id:'RC',name:'Recall',type:'energy',power:28}
+  ];
+  const p = pool.slice();
+  const hand = [];
+  for(let i=0;i<3;i++){ const idx=Math.floor(Math.random()*p.length); hand.push(p.splice(idx,1)[0]); }
+  window.currentHand = hand;
+  const wrap = el('hand'); wrap.innerHTML='';
+  hand.forEach((c,i)=>{ const d=document.createElement('div'); d.className='card'; d.style.padding='8px'; d.dataset.idx=i; d.innerHTML=`<strong>${c.name}</strong><div class="small">${c.type} · ${c.power}</div>`; d.onclick=()=>{ document.querySelectorAll('#hand .card').forEach(x=>x.classList.remove('selected')); d.classList.add('selected'); hand.selected=c; }; wrap.appendChild(d); });
+  log('Hand drawn: ' + hand.map(x=>x.name).join(', '));
+}
+
+// ---------- rendering ----------
+function renderAvatarList(){
+  const wrap = el('avatars'); wrap.innerHTML='';
+  for(const k in assets){
+    const img = document.createElement('img'); img.src = assets[k] || ''; img.width=64; img.height=64; img.style.borderRadius='8px'; img.style.margin='4px'; img.style.objectFit='cover'; img.style.background='#071026';
+    wrap.appendChild(img);
+  }
+}
+function createGrid(){
+  const g = el('grid'); g.innerHTML='';
+  for(let i=0;i<6;i++){
+    const s = document.createElement('div'); s.className='slot'; s.dataset.pos=i; s.innerHTML = '<div class="small">Slot</div>'; g.appendChild(s);
+  }
+}
+function renderUnitInSlot(unit, slotIndex){
+  const slots = document.querySelectorAll('.slot');
+  const slot = slots[slotIndex];
+  if(!unit){ slot.innerHTML = '<div class="small">Empty</div>'; return; }
+  const pct = Math.max(0, Math.round(unit.hp / unit.hpMax * 100));
+  slot.innerHTML = `
+    <div style="text-align:center">
+      <img src="${'${' }assets[unit.avatarKey]${' }'}" width="80" height="80" style="border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.04)">
+      <div style="font-weight:700;margin-top:6px">${'${' }unit.name${' }'}</div>
+      <div class="small">Lv ${'${' }unit.level${' }'} • ATK ${'${' }unit.atk${' }'} • SPD ${'${' }unit.spd${' }'}</div>
+      <div class="hpbar"><div class="hpfill" style="width:${pct}%;"></div></div>
+    </div>
+  `;
+}
+function renderAll(){
+  renderUnitInSlot(window.player, 0);
+  for(let i=1;i<3;i++) document.querySelectorAll('.slot')[i].innerHTML = '<div class="small">Ally</div>';
+  for(let i=3;i<5;i++) document.querySelectorAll('.slot')[i].innerHTML = '<div class="small">Enemy</div>';
+  renderUnitInSlot(window.enemy, 5);
+  el('pName') && (el('pName').textContent = window.player ? window.player.name : 'No AI');
+  el('pXP') && (el('pXP').textContent = window.player ? window.player.xp : 0);
+  el('pLv') && (el('pLv').textContent = window.player ? window.player.level : 0);
+  el('pImg') && (el('pImg').innerHTML = window.player ? `<img src="${'${' }assets[window.player.avatarKey]${' }'}" width="80" height="80" style="border-radius:8px;object-fit:cover">` : '');
+}
+
+// ---------- battle & skill ----------
+function applySkill(attacker, defender, skill){
+  if(!attacker || !defender) return;
+  if(!skill){
+    const dmg = Math.max(1, attacker.atk + Math.floor(Math.random()*6-2));
+    defender.hp = Math.max(0, defender.hp - dmg);
+    log(`${attacker.name} attacks ${defender.name} for ${dmg}`);
+  } else {
+    if(skill.type === 'damage'){ const dmg = Math.round(attacker.atk*0.6 + skill.power + Math.floor(Math.random()*6-2)); defender.hp = Math.max(0, defender.hp - dmg); log(`${attacker.name} uses ${skill.name} → ${dmg}`); }
+    if(skill.type === 'heal'){ const heal = Math.round(skill.power + Math.floor(Math.random()*4)); attacker.hp = Math.min(attacker.hpMax, attacker.hp + heal); log(`${attacker.name} uses ${skill.name} → +${heal}`); }
+    if(skill.type === 'buff'){ attacker.atk = Math.round(attacker.atk * 1.12); log(`${attacker.name} uses ${skill.name} → ATK buff`); }
+    if(skill.type === 'energy'){ attacker.xp = (attacker.xp||0) + Math.round(skill.power/2); log(`${attacker.name} uses ${skill.name} → XP+${Math.round(skill.power/2)}`); }
+  }
+  renderAll();
+}
+
+// basic enemy AI
+function aiChooseSkill(unit){
+  if(unit.hp / unit.hpMax < 0.35 && Math.random() < 0.6) return {id:'RPR',name:'Repair',type:'heal',power:18};
+  return {id:'BRT',name:'Burst',type:'damage',power:22};
+}
+
+// ---------- battle loops ----------
+let battleInterval = null;
+function runMixed(){
+  if(!window.player || !window.enemy) return alert('ต้องสร้าง Player และ Enemy ก่อน');
+  log('Battle started (mixed)');
+  battleInterval = setInterval(()=>{
+    if(!window.player || !window.enemy) { clearInterval(battleInterval); return; }
+    // player action
+    const pSkill = (window.currentHand && window.currentHand.selected) || null;
+    applySkill(window.player, window.enemy, pSkill);
+    if(window.currentHand) window.currentHand.selected = null;
+    if(window.enemy.hp <= 0){ clearInterval(battleInterval); onBattleEnd('player'); return; }
+    // enemy action
+    const es = aiChooseSkill(window.enemy);
+    applySkill(window.enemy, window.player, es);
+    if(window.player.hp <= 0){ clearInterval(battleInterval); onBattleEnd('enemy'); return; }
+  }, 700);
+}
+function onBattleEnd(winner){
+  log('Battle finished: ' + winner);
+  if(winner === 'player'){ gainXPLocal(window.player, Math.floor(Math.random()*30)+12); }
+  renderAll();
+}
+
+// ---------- XP / Level (local) ----------
+function xpToNext(level){ return Math.round(10 * Math.pow(1.5, level - 1)); }
+function gainXPLocal(unit, amount){
+  if(!unit) return;
+  unit.xp = (unit.xp || 0) + amount;
+  log(unit.name + ' gained ' + amount + ' XP');
+  while(unit.xp >= xpToNext(unit.level)){
+    unit.xp -= xpToNext(unit.level);
+    unit.level += 1;
+    unit.hpMax = Math.round(unit.hpMax * unit.growth.hp);
+    unit.atk = Math.round(unit.atk * unit.growth.atk);
+    unit.spd = Math.round(unit.spd * unit.growth.spd);
+    log(unit.name + ' leveled up! Now Lv ' + unit.level);
+  }
+  saveToLocal();
+  renderAll();
+}
+function saveToLocal(){ if(!window.player) return; localStorage.setItem('zarnsui_player', JSON.stringify(window.player)); log('Saved player locally'); }
+function loadFromLocal(){ const s = localStorage.getItem('zarnsui_player'); if(!s) return null; try{ return JSON.parse(s); }catch(e){ return null; } }
+
+// ---------- UI wiring ----------
+document.getElementById('createAI').addEventListener('click', ()=>{
+  const t = templates[Math.floor(Math.random()*templates.length)];
+  window.player = makeUnitFromTemplate(t);
+  drawHand(); renderAll(); log('Created player: ' + window.player.name);
+});
+document.getElementById('spawnEnemy').addEventListener('click', ()=>{
+  const t = templates[Math.floor(Math.random()*templates.length)];
+  window.enemy = makeUnitFromTemplate(t);
+  renderAll(); log('Spawned enemy: ' + window.enemy.name);
+});
+document.getElementById('start').addEventListener('click', ()=>{ runMixed(); });
+document.getElementById('reshuffle').addEventListener('click', ()=>{ drawHand(); log('Hand reshuffled'); });
+document.getElementById('useCard').addEventListener('click', ()=>{ const sel = (window.currentHand && window.currentHand.selected) || null; if(!sel) return alert('เลือกการ์ดก่อน'); applySkill(window.player, window.enemy, sel); if(window.enemy.hp<=0) onBattleEnd('player'); else { applySkill(window.enemy, window.player, aiChooseSkill(window.enemy)); if(window.player.hp<=0) onBattleEnd('enemy'); } });
+document.getElementById('saveLocal').addEventListener('click', ()=>{ saveToLocal(); });
+document.getElementById('loadLocal').addEventListener('click', ()=>{ const d = loadFromLocal(); if(d){ window.player = d; renderAll(); log('Loaded player from local'); } else alert('ไม่พบข้อมูลที่บันทึก'); });
+document.getElementById('downloadSave').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(window.player||{}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='zarnsui_player_save.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+// ---------- background grid ----------
+function makeGrid(){
+  const svg = document.getElementById('bg'); svg.innerHTML = '';
+  const w = svg.clientWidth || 800, h = svg.clientHeight || 400;
+  const cols = 16, rows = 8;
+  for(let i=0;i<cols;i++){ const x = i*(w/cols); const line = document.createElementNS('http://www.w3.org/2000/svg','line'); line.setAttribute('x1',x); line.setAttribute('y1',0); line.setAttribute('x2',x); line.setAttribute('y2',h); line.setAttribute('stroke','#2a103b'); line.setAttribute('stroke-width','0.6'); svg.appendChild(line); }
+  for(let j=0;j<rows;j++){ const y = j*(h/rows); const line = document.createElementNS('http://www.w3.org/2000/svg','line'); line.setAttribute('x1',0); line.setAttribute('y1',y); line.setAttribute('x2',w); line.setAttribute('y2',y); line.setAttribute('stroke','#2a103b'); line.setAttribute('stroke-width','0.6'); svg.appendChild(line); }
+}
+window.addEventListener('resize', makeGrid);
+
+// ---------- init ----------
+renderAvatarList();
+createGrid();
+drawHand();
+renderAll();
+makeGrid();
+
+</script>
+</body>
+</html>
